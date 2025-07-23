@@ -1,15 +1,13 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { MoreVertical, MessageCircleDashed } from "lucide-react";
+import { MessageCircleDashed, MoreVertical, Reply } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
 import ContextMenu from "./ContextMenu";
 
-// ✅ MessageBubble with Better Alignment - Fixed markdown styling
-const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, formatTimestamp, onShare }) => {
+const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, formatTimestamp, onShare, onReply }) => {
     const isCurrentUser = msg.userId === user?.id && !msg.isAI && !msg.isSystem;
     const isAI = msg.isAI;
     const isSystem = msg.isSystem;
-
     const [contextMenu, setContextMenu] = useState({ isOpen: false, position: { x: 0, y: 0 } });
     const [copied, setCopied] = useState(false);
 
@@ -32,116 +30,173 @@ const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, f
         setContextMenu({ isOpen: false, position: { x: 0, y: 0 } });
     };
 
+    const avatarLetter = isAI
+        ? <MessageCircleDashed size={16}/>
+        : (msg.user && msg.user.length > 0 ? msg.user[0].toUpperCase() : "?");
+
     if (isSystem) {
         return (
-            <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, ease: [0.4, 0.0, 0.2, 1] }}
-                className="flex justify-center my-6"
-            >
-                <div className="bg-gray-100 dark:bg-gray-800 px-3 py-1.5 rounded-full font-medium text-gray-600 dark:text-gray-400 text-xs">
+            <div className="flex justify-center my-4">
+                <div className="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-4 py-2 rounded-full text-sm">
                     {msg.text}
                 </div>
-            </motion.div>
+            </div>
         );
     }
 
     return (
         <>
-            <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.3, ease: [0.4, 0.0, 0.2, 1] }}
-                className={`flex ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-4 group`}
-                onContextMenu={handleContextMenu}
-            >
-                <div className={`max-w-[70%] ${isCurrentUser ? 'ml-16' : 'mr-16'} relative`}>
-                    {/* ✅ Username label with consistent spacing */}
-                    {!isCurrentUser && !isSystem && (
-                        <div className="flex items-center mb-2 px-1">
-                            {isAI ?
-                                <div className='mr-2 text-gray-600 dark:text-gray-200'>
-                                    <MessageCircleDashed size={16} />
-                                </div>
+            <div className={`flex gap-2 group relative ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-2`}>
+                {/* Show avatar and name only for AI and other users */}
+                {(!isCurrentUser && !isSystem) && (
+                    <div className={`text-sm uppercase font-medium
+            w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 mt-1
+            ${isAI
+                            ? 'bg-gradient-to-br from-purple-500 to-indigo-600'
+                            : 'bg-gradient-to-br from-gray-500 to-gray-600'
+                        }
+          `}>
+                        {avatarLetter}
+                    </div>
+                )}
 
-                                :
-                                <div className={`w-5 h-5 rounded-full uppercase mr-2 flex items-center justify-center ${isDarkMode ? 'bg-gray-800' : 'bg-gray-300'
-                                    }`}>
-                                    <span className={`text-xs font-medium ${isDarkMode ? 'text-white' : 'text-gray-700'
-                                        }`}>
-                                        {(msg.user).charAt(0).toUpperCase()}
-                                    </span>
-                                </div>}
+                {/* Reply button for current user, left side of bubble, visible only on hover */}
+                {isCurrentUser && (
+                    <button
+                        onClick={() => onReply && onReply(msg)}
+                        className="opacity-0 group-hover:opacity-70 hover:opacity-100 transition-opacity p-1.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+                        style={{ alignSelf: "center" }}
+                    >
+                        <Reply size={18} className="text-black dark:text-white" />
+                    </button>
+                )}
 
-                            <span className="font-medium text-gray-500 dark:text-gray-400 text-xs">
-                                {isAI ? 'collab' : msg.user}
-                            </span>
+                {/* Message bubble with updated colors but same size */}
+                <div
+                    id={msg.id}
+                    onContextMenu={handleContextMenu}
+                    className={`
+            relative max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl px-2 py-2 rounded-md shadow-sm min-w-0 group
+            ${isCurrentUser
+                        ? 'bg-[#d8fdd2] dark:bg-[#005d4a] text-black dark:text-white'
+                            : isAI
+                                ? 'bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200'
+                                : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
+                        }
+          `}
+                >
+                    {/* Sender name inside bubble only for AI and other users */}
+                    {(!isCurrentUser && !isSystem) && (
+                        <div className={`
+              text-xs font-semibold mb-1
+              ${isAI
+                                ? 'text-purple-600 dark:text-purple-400'
+                                : 'text-gray-600 dark:text-gray-400'
+                            }
+            `}>
+                            {isAI ? 'collab' : msg.user}
                         </div>
                     )}
 
-                    {/* ✅ Message bubble with consistent styling */}
-                    <div className={`relative px-3 py-1.5 rounded-lg transition-all duration-200 cursor-pointer ${isCurrentUser
-                        ? isDarkMode
-                            ? 'bg-blue-800 hover:bg-blue-700 text-white rounded-br-md shadow-sm'
-                            : 'bg-blue-500 hover:bg-blue-600 text-white rounded-br-md shadow-sm'
-                        : isAI
-                            ? msg.isError
-                                ? 'bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30 text-red-800 dark:text-red-200 rounded-bl-md shadow-sm border border-red-200 dark:border-red-800'
-                                : isDarkMode
-                                    ? 'bg-[#134d38] hover:bg-green-900/90 text-green-400 rounded-bl-md shadow-sm border border-gray-800'
-                                    : 'bg-green-100 hover:bg-green-200 text-green-900 rounded-bl-md shadow-sm border border-green-200'
-                            : isDarkMode
-                                ? 'bg-gray-700/50 hover:bg-gray-700/80 text-gray-100 rounded-bl-md shadow-sm border border-gray-800'
-                                : 'bg-gray-100 hover:bg-gray-200 text-gray-900 rounded-bl-md shadow-sm'
-                        }`}>
-
-
-
-                        {/* ✅ Context menu button */}
-                        <button
-                            onClick={(e) => {
-                                e.preventDefault();
-                                const rect = e.currentTarget.getBoundingClientRect();
-                                setContextMenu({
-                                    isOpen: true,
-                                    position: { x: rect.right - 100, y: rect.top }
-                                });
+                    {/* Reply snippet if present */}
+                    {msg.replyTo && (
+                        <div
+                            className={`
+                border-l-4 p-2 mb-1 rounded cursor-pointer font-normal text-xs
+                ${isCurrentUser
+                                ? 'bg-[#eafce8] dark:bg-[#1a6a5d] border-[#06ce9d] dark:border-[#06ce9d]'
+                                    : isAI
+                                        ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-400 dark:border-purple-500'
+                                        : 'bg-gray-200 dark:bg-gray-600 border-gray-400 dark:border-gray-500'
+                                }
+              `}
+                            onClick={() => {
+                                const el = document.getElementById(msg.replyTo.id);
+                                if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
                             }}
-                            className="top-2 right-2 absolute hover:bg-black/10 opacity-0 hover:opacity-100 group-hover:opacity-70 p-1 rounded transition-opacity"
                         >
-                            <MoreVertical size={12} />
-                        </button>
-
-                        {/* ✅ Message content with custom markdown styling */}
-                        <div className="pr-6 text-sm leading-relaxed">
-                            {isAI ? (
-                                <div className={`markdown-content ${isDarkMode ? 'dark' : 'light'
-                                    }`}>
-                                    <ReactMarkdown components={markdownComponents}>
-                                        {msg.text}
-                                    </ReactMarkdown>
-                                </div>
-                            ) : (
-                                <span className="whitespace-pre-wrap">{msg.text}</span>
-                            )}
+                            <div className={`
+                font-semibold text-xs
+                ${isCurrentUser
+                                ? 'text-[#06ce9d]'
+                                    : isAI
+                                        ? 'text-purple-700 dark:text-purple-300'
+                                        : 'text-gray-700 dark:text-gray-300'
+                                }
+              `}>
+                                {msg.replyTo.authorId === user.id
+                                    ? "You"
+                                    : msg.replyTo.author?.username ||
+                                    msg.replyTo.user ||
+                                    (msg.replyTo.isAI ? "collab" : "Unknown User")}
+                            </div>
+                            <div className={`
+                truncate
+                ${isCurrentUser
+                                ? 'text-[#595e56] dark:text-[#cbdcdb]'
+                                    : isAI
+                                        ? 'text-purple-800 dark:text-purple-200'
+                                        : 'text-gray-800 dark:text-gray-200'
+                                }
+              `}>
+                                {msg.replyTo.content.slice(0, 50)}{msg.replyTo.content.length > 50 ? "..." : ""}
+                            </div>
                         </div>
+                    )}
 
-                        {/* ✅ Timestamp with better positioning */}
-                        <div className="flex justify-end opacity-60 mt-2 text-xs">
-                            <span className={`${isCurrentUser
-                                ? isDarkMode ? 'text-gray-300' : 'text-blue-100'
-                                : 'text-gray-500 dark:text-gray-400'
-                                }`}>
-                                {copied && <span className="mr-2 text-black dark:text-white">Copied!</span>}
-                                {formatTimestamp(msg.timestamp)}
-                            </span>
-                        </div>
+                    {/* Message content */}
+                    <div className="break-words text-sm">
+                        {isAI ? (
+                            <ReactMarkdown components={markdownComponents}>
+                                {msg.text}
+                            </ReactMarkdown>
+                        ) : (
+                            <div className="whitespace-pre-wrap pr-4">
+                                {msg.text}
+                            </div>
+                        )}
                     </div>
-                </div>
-            </motion.div>
 
-            {/* ✅ Context Menu */}
+                    {/* Timestamp */}
+                    <div className={`
+            text-xs text-right mt-1
+            ${isCurrentUser
+                        ? 'text-[#595e56] dark:text-[#cbdcdb]'
+                        : 'text-[#595e56] dark:text-[#cbdcdb]'
+                        }
+          `}>
+                        {formatTimestamp(msg.timestamp)}
+                    </div>
+
+                    {/* Context menu button (hover only) */}
+                    <button
+                        onClick={(e) => {
+                            e.preventDefault();
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setContextMenu({
+                                isOpen: true,
+                                position: { x: rect.right - 100, y: rect.top }
+                            });
+                        }}
+                        className="absolute top-1 right-1 opacity-0 md:group-hover:opacity-70 hover:opacity-100 p-1 rounded transition-opacity hover:bg-black/10"
+                    >
+                        <MoreVertical size={14} className='text-gray-500' />
+                    </button>
+                </div>
+
+                {/* Reply button for other users and AI, right side of bubble, visible only on hover */}
+                {(!isCurrentUser && !isSystem) && (
+                    <button
+                        onClick={() => onReply && onReply(msg)}
+                        className="opacity-0 group-hover:opacity-70 hover:opacity-100 transition-opacity p-1.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+                        style={{ alignSelf: "center" }}
+                    >
+                        <Reply size={18} className="text-black dark:text-white" />
+                    </button>
+                )}
+            </div>
+
+            {/* Context Menu */}
             <ContextMenu
                 isOpen={contextMenu.isOpen}
                 position={contextMenu.position}

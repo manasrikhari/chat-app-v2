@@ -56,6 +56,7 @@ const ChatRoom = () => {
 
     // ✅ State management
     const [messages, setMessages] = useState([]);
+    const [replyTo, setReplyTo] = useState(null);
     const [input, setInput] = useState('');
     const [socket, setSocket] = useState(null);
     const [connectionStatus, setConnectionStatus] = useState('Connecting...');
@@ -474,17 +475,73 @@ const ChatRoom = () => {
             });
         });
 
-        // ✅ Handle messages with deduplication
+        // ✅ Handle messages from other users (simple - just add them)
         newSocket.on('message', (data) => {
+            console.log('📨 Received message from other user:', data);
+
             setMessages(prev => {
+                // ✅ Simple duplicate check
                 const exists = prev.some(msg => msg.id === data.id);
                 if (exists) {
                     console.log('🔄 Duplicate message ignored:', data.id);
                     return prev;
                 }
+
+                console.log('✅ Adding new message from other user:', data.id);
+
+                // Only resolve loading for new messages from others
+                if (!loadingResolved) {
+                    resolveLoading();
+                }
                 return [...prev, data];
             });
-            resolveLoading(); // ✅ Stop loading when first message arrives
+        });
+
+        // ✅ Handle confirmation that our message was saved to database
+        newSocket.on('message-confirmed', (data) => {
+            console.log('✅ Message confirmed in database:', data);
+
+            setMessages(prev => prev.map(msg =>
+                msg.id === data.optimisticId
+                    ? {
+                        ...msg,
+                        id: data.realId, // Update with real database ID
+                        timestamp: data.timestamp, // Update with real timestamp
+                        isOptimistic: false
+                    }
+                    : msg
+            ));
+        });
+
+        // ✅ Keep the existing error handler
+        newSocket.on('message-error', (data) => {
+            console.error('❌ Message failed:', data);
+
+            // Remove the failed optimistic message
+            setMessages(prev => prev.filter(msg => msg.id !== data.optimisticId));
+
+            // Show error toast
+            setToast({
+                message: data.error || 'Failed to send message',
+                isVisible: true
+            });
+        });
+
+
+
+
+        // ✅ Handle message errors - remove optimistic message on failure
+        newSocket.on('message-error', (data) => {
+            console.error('❌ Message failed:', data);
+
+            // Remove the failed optimistic message
+            setMessages(prev => prev.filter(msg => msg.id !== data.optimisticId));
+
+            // Show error toast
+            setToast({
+                message: data.error || 'Failed to send message',
+                isVisible: true
+            });
         });
 
         // ✅ Handle AI streaming
@@ -554,7 +611,7 @@ const ChatRoom = () => {
             newSocket.off('error');
             newSocket.close();
         };
-    }, [roomId, user, logout, navigate]); // ✅ REMOVED: aiMode, messages.length, isRoomLoading
+    }, [roomId, user?.id, logout, navigate]); // ✅ REMOVED: aiMode, messages.length, isRoomLoading
 
     // ✅ Move the separate user count effect to avoid conflicts
     useEffect(() => {
@@ -584,7 +641,7 @@ const ChatRoom = () => {
             isRoomLoading,
             loadingState
         });
-    }, [roomId, actualRoomId, isVirtualRoom, messages.length, connectionStatus, isRoomLoading, loadingState]);
+    }, [roomId, actualRoomId, isVirtualRoom, connectionStatus, isRoomLoading, loadingState]);
 
     useEffect(() => {
         // ✅ Update room state when roomId changes
@@ -602,7 +659,7 @@ const ChatRoom = () => {
             setActualRoomId(null);
             setIsRoomLoading(false); // ✅ No loading for virtual room
         }
-    }, [roomId, messages.length, socket]);
+    }, [roomId]);
 
     // ✅ Clear intendedDestination when inside a real chat room
     useEffect(() => {
@@ -624,21 +681,53 @@ const ChatRoom = () => {
 
         // ✅ Use the current room ID or create a new room
         let roomIdToUse = actualRoomId;
-
         if (isVirtualRoom) {
             roomIdToUse = await createRoomIfNeeded();
         }
 
-        if (roomIdToUse && socket) {
-            console.log('📤 Sending message to room:', roomIdToUse);
-            socket.emit('message', {
-                room: roomIdToUse,
-                text: messageText,
-                timestamp: new Date()
-            });
-            setInput('');
-        }
-    }, [input, socket, isVirtualRoom, actualRoomId, createRoomIfNeeded]);
+        if (!roomIdToUse || !socket) return;
+
+        // ✅ OPTIMISTIC UPDATE - Add message to UI immediately
+        const optimisticMessage = {
+            id: `temp-${Date.now()}-${Math.random()}`, // Temporary ID
+            user: user.username,
+            userId: user.id,
+            text: messageText,
+            timestamp: new Date(),
+            type: "TEXT",
+            isAI: false,
+            isSystem: false,
+            isOptimistic: true, // Flag to identify optimistic messages
+            replyTo: replyTo ? {
+                id: replyTo.id,
+                content: replyTo.text,
+                authorId: replyTo.userId,
+                user: replyTo.user,
+                author: { username: replyTo.user },
+                isAI: replyTo.isAI
+            } : null,
+        };
+
+        // ✅ Add optimistic message to UI immediately
+        setMessages(prev => [...prev, optimisticMessage]);
+
+        // ✅ Clear input and reply state immediately for better UX
+        setInput('');
+        setReplyTo(null);
+
+        console.log('📤 Sending message to room:', roomIdToUse);
+
+        // ✅ Send to socket in background
+        socket.emit('message', {
+            room: roomIdToUse,
+            text: messageText,
+            timestamp: new Date(),
+            replyToId: replyTo?.id || null,
+            optimisticId: optimisticMessage.id, // Send temp ID to match with real message
+        });
+
+    }, [input, socket, isVirtualRoom, actualRoomId, createRoomIfNeeded, replyTo, user?.id]);
+
 
     // ✅ Manual AI trigger
     const triggerAI = useCallback(() => {
@@ -699,6 +788,20 @@ const ChatRoom = () => {
     const sortedMessages = [...messages].sort((a, b) =>
         new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     );
+
+    // ✅ Temporary debugging - add this and check console
+    useEffect(() => {
+        console.log('🔄 RENDER TRIGGER - Messages changed:', messages.length);
+    }, [messages.length]);
+
+    useEffect(() => {
+        console.log('🔄 RENDER TRIGGER - Socket changed:', !!socket);
+    }, [socket]);
+
+    useEffect(() => {
+        console.log('🔄 RENDER TRIGGER - RoomId changed:', roomId);
+    }, [roomId]);
+
 
     return (
         <div className={`flex h-screen transition-colors duration-300 font-geist ${isDarkMode
@@ -843,6 +946,7 @@ const ChatRoom = () => {
                                     markdownComponents={markdownComponents}
                                     formatTimestamp={formatTimestamp}
                                     onShare={handleShareMessage}
+                                    onReply={setReplyTo}
                                 />
                             ))}
 
@@ -885,6 +989,25 @@ const ChatRoom = () => {
 
 
                 {/* ✅ Input area with consistent spacing */}
+                {replyTo && (
+                    <div className="flex items-center px-4 py-2 mb-2 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-300 dark:border-gray-700 max-w-4xl mx-auto">
+                        <div className="flex-1 truncate">
+                            <span className="font-semibold text-xs text-blue-600 dark:text-blue-300">
+                                Replying to {replyTo.user === user.username ? "You" : replyTo.user}:
+                            </span>
+                            <span className="ml-2 text-xs text-gray-700 dark:text-gray-200">
+                                {replyTo.text.slice(0, 60)}{replyTo.text.length > 60 ? "..." : ""}
+                            </span>
+                        </div>
+                        <button
+                            className="ml-2 text-xs text-gray-500 hover:text-red-500"
+                            onClick={() => setReplyTo(null)}
+                            title="Cancel reply"
+                        >
+                            ×
+                        </button>
+                    </div>
+                )}
                 <div className="flex-shrink-0 bg-transparent">
                     <form onSubmit={sendMessage} className="mx-auto px-6 py-4 max-w-4xl">
                         <div className={`flex-1 space-x-3 border ${isDarkMode ? "border-gray-800" : "border-gray-200"} `}>

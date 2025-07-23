@@ -9,7 +9,7 @@ const { v4: uuidv4 } = require("uuid");
 const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = require("./config/jwt");
 const cookieParser = require("cookie-parser");
-const cookie = require("cookie"); 
+const cookie = require("cookie");
 const session = require("express-session");
 const passport = require("./config/passport");
 
@@ -26,16 +26,13 @@ const messageService = require("./services/messageService");
 const app = express();
 const server = createServer(app);
 
-
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
 
 // Initialize Groq
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
-
 
 // Middleware
 app.use(cookieParser());
@@ -55,9 +52,6 @@ app.use(
   })
 );
 
-
-
-
 app.use(passport.initialize());
 app.use(passport.session());
 
@@ -74,7 +68,7 @@ app.get("/api/test", (req, res) => {
 });
 
 // ——— Mount your auth routes ———
-app.use('/auth', require('./routes/auth'));
+app.use("/auth", require("./routes/auth"));
 
 // Update Socket.IO CORS too (around line 35)
 const io = new Server(server, {
@@ -229,7 +223,7 @@ io.on("connection", (socket) => {
         `🤖 Restored AI mode for ${socket.username}: ${socket.aiMode}`
       );
 
-      // Get room messages
+      // In the getRoomMessages function or wherever you're fetching messages
       const messages = await messageService.getRoomMessages(roomId);
       const formattedMessages = messages
         .filter((msg) => msg.type !== "SYSTEM")
@@ -242,6 +236,22 @@ io.on("connection", (socket) => {
           type: msg.type,
           isAI: msg.type === "AI_RESPONSE",
           isSystem: false,
+          replyTo: msg.replyTo
+            ? {
+                id: msg.replyTo.id,
+                content: msg.replyTo.content,
+                authorId: msg.replyTo.authorId,
+                user:
+                  msg.replyTo.author?.username ||
+                  (msg.replyTo.type === "AI_RESPONSE" ? "collab" : null),
+                author: {
+                  username:
+                    msg.replyTo.author?.username ||
+                    (msg.replyTo.type === "AI_RESPONSE" ? "collab" : "Unknown"),
+                },
+                isAI: msg.replyTo.type === "AI_RESPONSE",
+              }
+            : null,
         }));
 
       const uniqueUserCount = roomUsers.get(roomId).size;
@@ -352,27 +362,75 @@ io.on("connection", (socket) => {
   // ✅ Update the message handler to pass userId instead of socket.aiMode
   socket.on("message", async (data) => {
     try {
-      console.log("📨 Message received:", data);
-
       // Save user message to database
       const savedMessage = await messageService.saveMessage({
         content: data.text,
         type: "TEXT",
         authorId: socket.userId,
         roomId: data.room,
+        replyToId: data.replyToId || null,
       });
 
-      // Broadcast message with database info
+      // Fetch the complete message with reply data
+      const completeMessage = await prisma.message.findUnique({
+        where: { id: savedMessage.id },
+        include: {
+          author: {
+            select: { id: true, username: true },
+          },
+          replyTo: {
+            include: {
+              author: {
+                select: { id: true, username: true },
+              },
+            },
+          },
+        },
+      });
+
+      // Broadcast message with complete reply data
       const messageData = {
-        id: savedMessage.id,
+        id: completeMessage.id,
         user: socket.username,
         userId: socket.userId,
         text: data.text,
-        timestamp: savedMessage.createdAt,
+        timestamp: completeMessage.createdAt,
         type: "TEXT",
+        optimisticId: data.optimisticId, // ✅ Include optimistic ID for replacement
+        replyTo: completeMessage.replyTo
+          ? {
+              id: completeMessage.replyTo.id,
+              content: completeMessage.replyTo.content,
+              authorId: completeMessage.replyTo.authorId,
+              user:
+                completeMessage.replyTo.author?.username ||
+                (completeMessage.replyTo.type === "AI_RESPONSE"
+                  ? "collab"
+                  : "Unknown"),
+              author: {
+                username:
+                  completeMessage.replyTo.author?.username ||
+                  (completeMessage.replyTo.type === "AI_RESPONSE"
+                    ? "collab"
+                    : "Unknown"),
+              },
+              isAI: completeMessage.replyTo.type === "AI_RESPONSE",
+            }
+          : null,
       };
 
-      io.to(data.room).emit("message", messageData);
+      // ✅ SIMPLE APPROACH: Only send to other users in the room
+      // Don't send back to sender - they already have optimistic message
+      socket.to(data.room).emit("message", messageData);
+
+      console.log(`📤 Message sent to other users in room ${data.room}`);
+
+      // ✅ Update the sender's optimistic message with real database ID
+      socket.emit("message-confirmed", {
+        optimisticId: data.optimisticId,
+        realId: completeMessage.id,
+        timestamp: completeMessage.createdAt,
+      });
 
       // ✅ Smart room renaming logic (unchanged)
       try {
@@ -414,11 +472,33 @@ io.on("connection", (socket) => {
         console.error("❌ Error in smart naming:", nameError);
       }
 
-      // ✅ Check if message should trigger AI response with userId
-      if (shouldTriggerAI(data.text, socket.userId)) {
-        console.log(
-          `🤖 Auto-triggering AI for user ${socket.username} (userId: ${socket.userId})`
-        );
+      let repliedToType = null;
+      if (data.replyToId) {
+        const repliedToMsg = await prisma.message.findUnique({
+          where: { id: data.replyToId },
+          select: { type: true },
+        });
+        repliedToType = repliedToMsg?.type;
+      }
+
+      const manualTrigger = shouldTriggerAI(data.text, socket.userId);
+      const collabMode = userAIModes.get(socket.userId) || false;
+
+      let triggerAI = false;
+      if (data.replyToId) {
+        if (repliedToType === "AI_RESPONSE") {
+          // Replying to AI: allow collab mode or manual
+          triggerAI = manualTrigger || collabMode;
+        } else {
+          // Replying to user: only manual triggers
+          triggerAI = manualTrigger;
+        }
+      } else {
+        // Not a reply: allow collab mode or manual
+        triggerAI = manualTrigger || collabMode;
+      }
+
+      if (triggerAI) {
         setTimeout(() => {
           handleAIResponse(data.room, data.text, socket.userId);
         }, 300);
@@ -426,6 +506,13 @@ io.on("connection", (socket) => {
     } catch (error) {
       console.error("Error saving message:", error);
       socket.emit("error", { message: "Failed to save message" });
+      // ✅ On error, remove the optimistic message
+      if (data.optimisticId) {
+        socket.emit("message-error", {
+          optimisticId: data.optimisticId,
+          error: "Failed to save message",
+        });
+      }
     }
   });
 
@@ -801,6 +888,17 @@ app.get("/api/rooms/:roomId/messages", async (req, res) => {
         type: msg.type,
         isAI: msg.type === "AI_RESPONSE",
         isSystem: false, // ✅ No system messages
+        replyTo: msg.replyTo
+          ? {
+              id: msg.replyTo.id,
+              content: msg.replyTo.content,
+              authorId: msg.replyTo.authorId,
+              user:
+                msg.replyTo.author?.username ||
+                (msg.replyTo.type === "AI_RESPONSE" ? "collab" : null), // <-- Add username or "AI"
+              isAI: msg.replyTo.type === "AI_RESPONSE", // <-- Add isAI flag
+            }
+          : null,
       }));
 
     res.json({
@@ -875,13 +973,13 @@ app.post("/api/rooms/create", async (req, res) => {
 
 app.post("/api/rooms", async (req, res) => {
   try {
-        const token = req.cookies.token;
-        if (!token) {
-          return res.status(401).json({
-            success: false,
-            message: "Authentication required",
-          });
-        }
+    const token = req.cookies.token;
+    if (!token) {
+      return res.status(401).json({
+        success: false,
+        message: "Authentication required",
+      });
+    }
 
     const decoded = jwt.verify(token, JWT_SECRET);
     const user = await userService.getUserById(decoded.userId);
@@ -929,7 +1027,7 @@ app.post("/api/rooms", async (req, res) => {
 app.post("/api/rooms/:roomId/join", async (req, res) => {
   try {
     const { roomId } = req.params;
-  
+
     const token = req.cookies.token;
     if (!token) {
       return res.status(401).json({
@@ -1089,4 +1187,3 @@ process.on("SIGINT", async () => {
 });
 
 startServer();
- 

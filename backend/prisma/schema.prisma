@@ -72,6 +72,11 @@ model Message {
   roomId   String
   room     Room   @relation(fields: [roomId], references: [id])
 
+  // ✅ Reply-to relation (self-reference)
+  replyToId String? // NEW: references another message
+  replyTo   Message? @relation("MessageReply", fields: [replyToId], references: [id])
+  replies   Message[] @relation("MessageReply")
+
   @@map("messages")
 }
 

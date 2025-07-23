@@ -2,11 +2,15 @@ const { prisma } = require("./database");
 
 class MessageService {
   // Save message to database
-  // Save message to database
   async saveMessage(messageData) {
-    const { content, type = "TEXT", authorId = null, roomId } = messageData;
+    const {
+      content,
+      type = "TEXT",
+      authorId = null,
+      roomId,
+      replyToId = null,
+    } = messageData;
 
-    // ✅ ADD DEBUG LOGGING
     console.log(
       `💾 Saving message: type="${type}", content="${content.substring(
         0,
@@ -20,6 +24,7 @@ class MessageService {
         type,
         authorId,
         roomId,
+        replyToId,
       },
       include: {
         author: {
@@ -29,11 +34,24 @@ class MessageService {
             avatar: true,
           },
         },
+        replyTo: {
+          select: {
+            id: true,
+            content: true,
+            authorId: true,
+            author: {
+              // Include the author of the replied-to message
+              select: {
+                username: true,
+              },
+            },
+          },
+        },
       },
     });
 
     console.log(
-      `✅ Message saved with ID: ${message.id}, type: ${message.type}`
+      `✅ Message saved with ID: ${message.id}, type: ${message.type},  replyToId: ${replyToId}`
     );
     return message;
   }
@@ -50,6 +68,16 @@ class MessageService {
             id: true,
             username: true,
             avatar: true,
+          },
+        },
+        replyTo: {
+          // ✅ Include replied-to message snippet
+          select: {
+            id: true,
+            content: true,
+            authorId: true,
+            author: { select: { username: true } },
+            type: true, // <-- Add this to check if AI
           },
         },
       },
