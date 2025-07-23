@@ -1,0 +1,945 @@
+import { useEffect, useState, useRef, useCallback } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { io } from 'socket.io-client';
+import { motion, AnimatePresence } from 'framer-motion';
+import ReactMarkdown from 'react-markdown';
+import { useAuth } from '../context/AuthContext';
+import {
+    Sun,
+    Moon,
+    Bot,
+    Users,
+    Share,
+    Paperclip,
+    ArrowUp,
+} from 'lucide-react';
+import CodeBlock from '../components/ChatRoom/CodeBlock';
+import WelcomeScreen from '../components/ChatRoom/WelcomeScreen';
+import Toast from '../components/ChatRoom/Toast';
+import Sidebar from '../components/ChatRoom/Sidebar';
+import MessageBubble from '../components/ChatRoom/MessageBubble';
+import ToggleSwitch from '../components/ChatRoom/ToggleSwitch';
+import LoadingAnimation from '../components/ChatRoom/LoadingAnimation';
+
+
+
+// ✅ Add Geist font
+const fontStyle = `
+  @import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
+`;
+
+// Inject font
+if (typeof document !== 'undefined') {
+    const fontElement = document.createElement('style');
+    fontElement.textContent = fontStyle;
+    document.head.appendChild(fontElement);
+}
+
+
+
+const ChatRoom = () => {
+    const messagesEndRef = useRef(null);
+    const { roomId } = useParams();
+    const { user, logout } = useAuth();
+    const navigate = useNavigate();
+
+    const [sidebarRoomsLoading, setSidebarRoomsLoading] = useState(false);
+
+    // ✅ Virtual room state
+    const [isVirtualRoom, setIsVirtualRoom] = useState(!roomId);
+    const [actualRoomId, setActualRoomId] = useState(roomId);
+    const [roomCreating, setRoomCreating] = useState(false);
+
+    // ✅ Set initial loading state based on roomId
+    const [isRoomLoading, setIsRoomLoading] = useState(!!roomId); // ✅ True if roomId exists (page refresh)
+    const [loadingState, setLoadingState] = useState(roomId ? 'loading' : 'idle'); // ✅ Set initial state properly
+
+    // ✅ State management
+    const [messages, setMessages] = useState([]);
+    const [input, setInput] = useState('');
+    const [socket, setSocket] = useState(null);
+    const [connectionStatus, setConnectionStatus] = useState('Connecting...');
+    const [streamingMessage, setStreamingMessage] = useState(null);
+    const [errorMessage, setErrorMessage] = useState('');
+    const [roomInfo, setRoomInfo] = useState(null);
+    const [aiMode, setAiMode] = useState(false);
+    const [rooms, setRooms] = useState([]);
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+    const [toast, setToast] = useState({ message: '', isVisible: false });
+    const [isDarkMode, setIsDarkMode] = useState(false);
+
+
+    // ✅ Apply theme to document
+    useEffect(() => {
+        document.documentElement.classList.toggle('dark', isDarkMode);
+        localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
+    }, [isDarkMode]);
+
+    // ✅ Function to create room when needed
+    const createRoomIfNeeded = async () => {
+        if (!isVirtualRoom || roomCreating) {
+            return actualRoomId;
+        }
+
+        setRoomCreating(true);
+
+        try {
+            const response = await fetch('http://localhost:3000/api/rooms/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    name: 'New Chat' // Will be updated by smart naming
+                })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                const newRoomId = data.roomId;
+                setActualRoomId(newRoomId);
+                setIsVirtualRoom(false);
+
+                // Update URL to reflect real room
+                navigate(`/chat/${newRoomId}`, { replace: true });
+
+                // Add to sidebar
+                setRooms(prev => [
+                    { id: newRoomId, name: 'New Chat', createdAt: new Date() },
+                    ...prev
+                ]);
+
+                console.log('✅ Room created:', newRoomId);
+                return newRoomId;
+            } else {
+                console.error('❌ Failed to create room:', data.message);
+                setToast({ message: 'Failed to create room', isVisible: true });
+                return null;
+            }
+        } catch (error) {
+            console.error('❌ Error creating room:', error);
+            setToast({ message: 'Network error creating room', isVisible: true });
+            return null;
+        } finally {
+            setRoomCreating(false);
+        }
+    };
+
+    // ✅ Fetch user rooms for sidebar
+    const fetchUserRooms = useCallback(async () => {
+        try {
+            setSidebarRoomsLoading(true);
+            const response = await fetch('http://localhost:3000/api/user/rooms', {
+                credentials: 'include',
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                setRooms(data.rooms);
+                setSidebarCollapsed(false);
+            }
+        } catch (error) {
+            console.error('Error fetching rooms:', error);
+        } finally {
+            setSidebarRoomsLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchUserRooms();
+    }, [fetchUserRooms]);
+
+    // ✅ Utility functions
+    const scrollToBottom = useCallback(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }, []);
+
+    const formatTimestamp = useCallback((timestamp) => {
+        const date = new Date(timestamp);
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }, []);
+
+    // ✅ Update the toggleTheme function
+    const toggleTheme = useCallback(() => {
+        setIsDarkMode(prev => !prev);
+    }, []);
+
+    const toggleSidebar = useCallback(() => {
+        setSidebarCollapsed(prev => !prev);
+    }, []);
+
+    // Update the handleRoomSelect function (around line 850)
+    const handleRoomSelect = useCallback((selectedRoomId) => {
+        console.log('🎯 Room selected:', selectedRoomId);
+        console.log('🎯 Current roomId:', roomId);
+
+        // ✅ Don't reload if selecting the same room
+        if (selectedRoomId === roomId) {
+            console.log('🎯 Same room selected, ignoring');
+            return;
+        }
+
+        // ✅ Set loading state immediately
+        setIsRoomLoading(true);
+
+        // ✅ Clear current state before switching
+        setMessages([]);
+        setStreamingMessage(null);
+        setErrorMessage('');
+        setRoomInfo(null);
+
+        // ✅ Add minimum loading duration to prevent flash
+        const startTime = Date.now();
+        const minLoadingDuration = 200; // 300ms minimum
+
+        const navigateWithMinimumLoading = () => {
+            const elapsedTime = Date.now() - startTime;
+            const remainingTime = Math.max(0, minLoadingDuration - elapsedTime);
+
+            setTimeout(() => {
+                navigate(`/chat/${selectedRoomId}`);
+            }, remainingTime);
+        };
+
+        navigateWithMinimumLoading();
+    }, [navigate, roomId]); // ✅ Add roomId to dependencies
+
+    const handleHome = useCallback(() => {
+        navigate('/');
+    }, [navigate]);
+
+    const handleNewChat = useCallback(() => {
+        navigate('/');
+    }, [navigate]);
+
+    // ✅ Modified share handler
+    const handleShareChat = useCallback(async () => {
+        // Create room if sharing before first message
+        const roomIdToUse = await createRoomIfNeeded();
+
+        if (roomIdToUse) {
+            const shareLink = `${window.location.origin}/chat/${roomIdToUse}`;
+            await navigator.clipboard.writeText(shareLink);
+            setToast({ message: 'Link copied to clipboard!', isVisible: true });
+        }
+    }, [createRoomIfNeeded]);
+
+    const handleCloseToast = useCallback(() => {
+        setToast({ message: '', isVisible: false });
+    }, []);
+
+    // ✅ Listen for real-time user count updates
+    useEffect(() => {
+        if (!socket) return;
+
+        // Listen for user count updates
+        socket.on('room-user-count', (data) => {
+            console.log('👥 User count updated:', data);
+            setRoomInfo(prev => prev ? { ...prev, memberCount: data.count } : null);
+        });
+
+        return () => {
+            socket.off('room-user-count');
+        };
+    }, [socket]);
+
+    const handleShareMessage = useCallback((message) => {
+        navigator.clipboard.writeText(message.text);
+        console.log('Message copied to clipboard!');
+    }, []);
+
+    // ✅ Markdown components with enhanced code blocks
+    const markdownComponents = useCallback({
+        code({ node, inline, className, children, ...props }) {
+            const match = /language-(\w+)/.exec(className || '');
+            const codeString = String(children).replace(/\n$/, '');
+
+            return !inline && match ? (
+                <CodeBlock language={match[1]} isDarkMode={isDarkMode}>
+                    {codeString}
+                </CodeBlock>
+            ) : (
+                <code className={`px-1.5 py-0.5 rounded text-sm font-mono ${isDarkMode
+                    ? 'bg-gray-800 text-gray-200'
+                    : 'bg-gray-200 text-gray-800'
+                    }`} {...props}>
+                    {children}
+                </code>
+            );
+        }
+    }, [isDarkMode]);
+
+    // ✅ Auto-scroll when messages change
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages.length, streamingMessage]);
+
+    // Update the socket connection useEffect
+    useEffect(() => {
+        if (!user) {
+            navigate('/login');
+            return;
+        }
+
+        console.log('🔌 Setting up socket connection for room:', roomId);
+
+        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+        const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
+
+        const newSocket = io(SOCKET_URL, {
+            withCredentials: true,
+            transports: ['websocket', 'polling'],
+            // upgrade: true,
+            // rememberUpgrade: true
+        });
+
+        setSocket(newSocket);
+
+        // ✅ Track if loading has been resolved
+        let loadingResolved = false;
+
+        const resolveLoading = () => {
+            if (!loadingResolved) {
+                loadingResolved = true;
+                setIsRoomLoading(false);
+                setLoadingState('loaded');
+                console.log('✅ Room loading resolved');
+            }
+        };
+
+        newSocket.on('connect', () => {
+            console.log('✅ Socket connected successfully');
+            console.log('🔌 Transport:', newSocket.io.engine.transport.name);
+            setConnectionStatus('Connected');
+            setLoadingState('loading');
+
+            // ✅ Only clear messages if we're actually switching rooms
+            if (roomId) {
+                // Don't clear messages if we're just reconnecting to the same room
+                const shouldClearMessages = messages.length === 0 || isRoomLoading;
+                if (shouldClearMessages) {
+                    setMessages([]);
+                    setStreamingMessage(null);
+                    setErrorMessage('');
+                }
+            }
+
+            // ✅ Update room state based on current roomId
+            if (roomId) {
+                console.log('🏠 Joining room:', roomId);
+                setIsVirtualRoom(false);
+                setActualRoomId(roomId);
+
+                // Join the specific room
+                newSocket.emit('join-room', roomId);
+
+                // Send AI mode state with room ID
+                newSocket.emit('ai-mode-toggle', {
+                    enabled: aiMode,
+                    room: roomId
+                });
+            } else {
+                console.log('🏠 Virtual room - setting default info');
+                setIsVirtualRoom(true);
+                setActualRoomId(null);
+                setRoomInfo({
+                    name: 'New Chat',
+                    memberCount: 1
+                });
+                // ✅ No loading for virtual room
+                resolveLoading();
+            }
+        });
+
+        newSocket.on('connect_error', (error) => {
+            console.error('❌ Socket connection error:', error);
+            setConnectionStatus('Connection Failed');
+            resolveLoading(); // ✅ Stop loading on error
+
+            if (error.message.includes('xhr poll error')) {
+                console.log('🔄 Trying to reconnect...');
+                setConnectionStatus('Reconnecting...');
+            } else if (error.message.includes('Authentication error')) {
+                setConnectionStatus('Authentication Failed');
+                logout();
+                navigate('/login');
+            }
+        });
+
+        newSocket.on('disconnect', (reason) => {
+            console.log('❌ Socket disconnected:', reason);
+            setConnectionStatus('Disconnected');
+            resolveLoading(); // ✅ Stop loading on disconnect
+        });
+
+        // ✅ Handle room history - Stop loading when messages arrive
+        newSocket.on('room-history', (data) => {
+            console.log('📜 Received room history:', data);
+            setLoadingState('loaded');
+
+            if (data.messages && data.messages.length > 0) {
+                setMessages(data.messages);
+                console.log('✅ Room has messages, stopping loading');
+            } else {
+                console.log('📝 Room is empty, stopping loading');
+            }
+
+            if (data.roomInfo) {
+                setRoomInfo(data.roomInfo);
+            }
+
+            resolveLoading(); // ✅ Stop loading when room history is received
+        });
+
+        // ✅ Handle room user count updates
+        newSocket.on('room-user-count', (data) => {
+            console.log('👥 User count updated:', data);
+            setRoomInfo(prev => {
+                if (!prev) return { memberCount: data.count };
+                return { ...prev, memberCount: data.count };
+            });
+            // ✅ Only resolve loading if we're actually waiting for room info
+            if (roomId && messages.length === 0) {
+                resolveLoading();
+            }
+        });
+
+        // ✅ Handle room name updates
+        newSocket.on('room-name-updated', (data) => {
+            console.log('🏷️ Room name updated:', data);
+            setRoomInfo(prev => ({
+                ...prev,
+                name: data.newName
+            }));
+
+            setToast({
+                message: `Room renamed to "${data.newName}"`,
+                isVisible: true
+            });
+
+            setRooms(prev => prev.map(room =>
+                room.id === data.roomId
+                    ? { ...room, name: data.newName }
+                    : room
+            ));
+        });
+
+        // ✅ Handle errors
+        newSocket.on('error', (error) => {
+            console.error('❌ Room error:', error);
+            resolveLoading(); // ✅ Stop loading on error
+
+            if (error.code === 'ROOM_NOT_FOUND') {
+                setConnectionStatus('Room Not Found');
+                setErrorMessage('Room not found. Redirecting to home...');
+                setTimeout(() => {
+                    navigate('/chat', {
+                        state: { error: 'Room not found. Please create a new room or check the room ID.' }
+                    });
+                }, 2000);
+            } else if (error.code === 'ACCESS_DENIED') {
+                setConnectionStatus('Access Denied');
+                setErrorMessage('Access denied to this room.');
+            } else {
+                setConnectionStatus('Error');
+                setErrorMessage('An error occurred while joining the room.');
+            }
+        });
+
+        // ✅ Handle user joined - Add deduplication
+        newSocket.on('user-joined', (data) => {
+            console.log('👤 User joined:', data);
+            setMessages(prev => {
+                // ✅ Check if this exact system message already exists
+                const existingMessage = prev.find(msg =>
+                    msg.isSystem &&
+                    msg.text === data.message &&
+                    Math.abs(new Date(msg.timestamp) - new Date()) < 5000 // Within 5 seconds
+                );
+
+                if (existingMessage) {
+                    console.log('🔄 Duplicate user-joined message ignored');
+                    return prev;
+                }
+
+                return [...prev, {
+                    id: `system-${Date.now()}-${Math.random()}`, // ✅ More unique ID
+                    user: 'System',
+                    text: data.message,
+                    timestamp: new Date(),
+                    isSystem: true
+                }];
+            });
+        });
+
+        // ✅ Handle messages with deduplication
+        newSocket.on('message', (data) => {
+            setMessages(prev => {
+                const exists = prev.some(msg => msg.id === data.id);
+                if (exists) {
+                    console.log('🔄 Duplicate message ignored:', data.id);
+                    return prev;
+                }
+                return [...prev, data];
+            });
+            resolveLoading(); // ✅ Stop loading when first message arrives
+        });
+
+        // ✅ Handle AI streaming
+        newSocket.on('ai-stream', (data) => {
+            console.log('🤖 AI Stream received:', data);
+
+            if (data.done) {
+                setMessages(prev => {
+                    const exists = prev.some(msg =>
+                        msg.id === `ai-${data.id}` ||
+                        (data.savedId && msg.id === data.savedId)
+                    );
+                    if (exists) return prev;
+
+                    return [...prev, {
+                        id: data.savedId || `ai-${data.id}`,
+                        text: data.content,
+                        timestamp: new Date(),
+                        isAI: true,
+                        user: 'AI'
+                    }];
+                });
+                setStreamingMessage(null);
+                console.log('🤖 AI Response completed');
+            } else {
+                setStreamingMessage({
+                    id: data.id,
+                    content: data.content
+                });
+            }
+        });
+
+        // ✅ Handle AI errors
+        newSocket.on('ai-error', (data) => {
+            console.error('🤖 AI Error:', data);
+            setMessages(prev => [...prev, {
+                id: `ai-error-${Date.now()}`,
+                user: 'AI',
+                text: data.error,
+                timestamp: new Date(),
+                isAI: true,
+                isError: true
+            }]);
+            setStreamingMessage(null);
+        });
+
+        // ✅ Add timeout to stop loading if no response
+        const loadingTimeout = setTimeout(() => {
+            if (roomId && !loadingResolved) {
+                console.log('⏰ Loading timeout - room appears to be empty or slow to respond');
+                resolveLoading();
+            }
+        }, 3000); // ✅ Increased to 3 seconds to handle slower networks
+
+        // ✅ Cleanup function
+        return () => {
+            console.log('🧹 Cleaning up socket connection');
+            clearTimeout(loadingTimeout);
+            loadingResolved = true; // Prevent any late resolves
+            newSocket.off('room-user-count');
+            newSocket.off('room-name-updated');
+            newSocket.off('room-history');
+            newSocket.off('message');
+            newSocket.off('ai-stream');
+            newSocket.off('ai-error');
+            newSocket.off('user-joined');
+            newSocket.off('error');
+            newSocket.close();
+        };
+    }, [roomId, user, logout, navigate]); // ✅ REMOVED: aiMode, messages.length, isRoomLoading
+
+    // ✅ Move the separate user count effect to avoid conflicts
+    useEffect(() => {
+        if (!socket) return;
+
+        // ✅ Separate effect for user count updates to avoid re-registering
+        const handleUserCount = (data) => {
+            console.log('👥 User count updated:', data);
+            setRoomInfo(prev => prev ? { ...prev, memberCount: data.count } : null);
+        };
+
+        socket.on('room-user-count', handleUserCount);
+
+        return () => {
+            socket.off('room-user-count', handleUserCount);
+        };
+    }, [socket]); // ✅ Only depends on socket
+
+    // Add this useEffect for debugging (around line 1200)
+    useEffect(() => {
+        console.log('🔍 State Debug:', {
+            roomId,
+            actualRoomId,
+            isVirtualRoom,
+            messagesCount: messages.length,
+            connectionStatus,
+            isRoomLoading,
+            loadingState
+        });
+    }, [roomId, actualRoomId, isVirtualRoom, messages.length, connectionStatus, isRoomLoading, loadingState]);
+
+    useEffect(() => {
+        // ✅ Update room state when roomId changes
+        if (roomId) {
+            console.log('🔄 Room ID changed to:', roomId);
+            setIsVirtualRoom(false);
+            setActualRoomId(roomId);
+            // ✅ Set loading state when roomId changes (for page refresh)
+            if (messages.length === 0 && !socket) {
+                setIsRoomLoading(true);
+            }
+        } else {
+            console.log('🔄 Switched to virtual room');
+            setIsVirtualRoom(true);
+            setActualRoomId(null);
+            setIsRoomLoading(false); // ✅ No loading for virtual room
+        }
+    }, [roomId, messages.length, socket]);
+
+    // ✅ Clear intendedDestination when inside a real chat room
+    useEffect(() => {
+        if (roomId && localStorage.getItem('intendedDestination') === `/chat/${roomId}`) {
+            localStorage.removeItem('intendedDestination');
+            console.log('🧹 Cleared intendedDestination after landing in shared room:', roomId);
+        }
+    }, [roomId]);
+
+    // ✅ Update the welcome screen to show virtual room status
+    const showWelcomeScreen = messages.length === 0 && !streamingMessage;
+
+    // Update the sendMessage function around line 1000
+    const sendMessage = useCallback(async (e) => {
+        e.preventDefault();
+        if (!input.trim()) return;
+
+        const messageText = input.trim();
+
+        // ✅ Use the current room ID or create a new room
+        let roomIdToUse = actualRoomId;
+
+        if (isVirtualRoom) {
+            roomIdToUse = await createRoomIfNeeded();
+        }
+
+        if (roomIdToUse && socket) {
+            console.log('📤 Sending message to room:', roomIdToUse);
+            socket.emit('message', {
+                room: roomIdToUse,
+                text: messageText,
+                timestamp: new Date()
+            });
+            setInput('');
+        }
+    }, [input, socket, isVirtualRoom, actualRoomId, createRoomIfNeeded]);
+
+    // ✅ Manual AI trigger
+    const triggerAI = useCallback(() => {
+        if (socket) {
+            console.log('🤖 Manual AI trigger...');
+            socket.emit('ai-stream', { room: roomId });
+        }
+    }, [socket, roomId]);
+
+    // ✅ Fix the toggleAiMode function (around line 650)
+    const toggleAiMode = useCallback(async () => {
+        const newMode = !aiMode;
+
+        let roomIdToUse = actualRoomId;
+
+        if (newMode) {
+            // Create room if enabling AI in virtual room
+            roomIdToUse = await createRoomIfNeeded();
+            if (!roomIdToUse) {
+                // If room creation failed, don't proceed
+                return;
+            }
+        }
+
+        setAiMode(newMode);
+
+        if (socket) {
+            // ✅ Use the correct room ID (either existing or newly created)
+            socket.emit('ai-mode-toggle', {
+                enabled: newMode,
+                room: roomIdToUse // ✅ Include the room ID
+            });
+            console.log(`🤖 AI Mode ${newMode ? 'ENABLED' : 'DISABLED'} - Server notified for room ${roomIdToUse}`);
+        }
+
+        setMessages(prev => [...prev, {
+            id: `system-ai-${Date.now()}`,
+            user: 'System',
+            text: `AI Mode ${newMode ? 'enabled' : 'disabled'}. ${newMode ? 'AI will respond automatically.' : 'Use @ai or the AI button for responses.'}`,
+            timestamp: new Date(),
+            isSystem: true
+        }]);
+    }, [aiMode, socket, createRoomIfNeeded, actualRoomId]);
+
+    // Update the handleLogout function around line 1400
+    const handleLogout = useCallback(() => {
+        // ✅ Clear any navigation-related localStorage entries before logout
+        localStorage.removeItem('lastRoute');
+        localStorage.removeItem('redirectAfterLogin');
+
+        console.log('🚪 Clearing localStorage before logout');
+
+        logout();
+        navigate('/login');
+    }, [logout, navigate]);
+
+    // ✅ Sort messages by timestamp
+    const sortedMessages = [...messages].sort((a, b) =>
+        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+    );
+
+    return (
+        <div className={`flex h-screen transition-colors duration-300 font-geist ${isDarkMode
+            ? 'dark bg-[#0a0a0a]/80 '
+            : 'bg-gray-50'
+            }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
+
+            {/* ✅ ChatGPT-style Fixed Sidebar */}
+            <Sidebar
+                rooms={rooms}
+                currentRoomId={roomId}
+                onRoomSelect={handleRoomSelect}
+                user={user}
+                onLogout={handleLogout}
+                onHome={handleHome}
+                onNewChat={handleNewChat}
+                isCollapsed={sidebarCollapsed}
+                onToggleCollapse={toggleSidebar}
+                isDarkMode={isDarkMode}
+                sidebarRoomsLoading={sidebarRoomsLoading}
+            />
+
+            {/* ✅ Main Chat Area with proper overflow */}
+            <div className="flex flex-col flex-1 min-w-0">
+                {/* ✅ Header with consistent padding */}
+                <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.4 }}
+                    className="top-1 sm:top-2 z-50 sticky flex-shrink-0 bg-white dark:bg-[#0a0a0a]/80 shadow-sm backdrop-blur-sm mx-auto border border-gray-600 border-dashed min-w-[70%] lg:min-w-[50%] transition-colors"
+                >
+                    <div className="flex justify-between items-center px-2 sm:px-6 py-2">
+                        <div className="flex items-center space-x-4 min-w-0">
+                            <div className="min-w-0">
+                                <h1 className="font-semibold text-gray-900 dark:text-white text-lg truncate">
+                                    {isVirtualRoom ? 'New Chat' : (roomInfo?.name || `Room ${actualRoomId}`)}
+                                </h1>
+                                <div className="flex items-center space-x-4 mt-1 text-gray-500 dark:text-gray-400 text-sm">
+                                    <span className="flex items-center space-x-1">
+                                        <div className={`w-2 h-2 rounded-full ${connectionStatus === 'Connected' ? 'bg-green-500' : 'bg-red-500'
+                                            }`}></div>
+                                        <span>{connectionStatus}</span>
+                                    </span>
+                                    {isVirtualRoom ? (
+                                        false
+                                    ) : (
+                                        roomInfo?.memberCount !== undefined && (
+                                            <span className="flex items-center space-x-1">
+                                                <Users size={14} />
+                                                <span>{roomInfo.memberCount} member{roomInfo.memberCount !== 1 ? 's' : ''}</span>
+                                            </span>
+                                        )
+                                    )}
+                                    {aiMode && (
+                                        <span className="flex items-center space-x-1 text-green-600 dark:text-green-400">
+                                            <Bot size={14} />
+                                            <span>AI Active</span>
+                                        </span>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-shrink-0 items-center space-x-3 select-none">
+                            {/* ✅ Share chat button */}
+                            <button
+                                onClick={handleShareChat}
+                                className="flex items-center space-x-2 bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 p-[9px] md:px-3 md:py-1.5 font-medium text-white dark:text-black text-sm transition-colors"
+                            >
+                                <Share size={14} />
+                                <span className="hidden lg:inline">Share</span>
+                            </button>
+
+                            {/* ✅ Theme toggle */}
+
+                            <button
+                                onClick={toggleTheme}
+                                className="md:hidden bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 p-2 text-white dark:text-black transition-colors duration-200"
+                            >
+                                {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
+                            </button>
+
+
+                        </div>
+                    </div>
+                </motion.div>
+                <div className='hidden top-2 md:top-6 right-2 md:right-4 z-50 sm:fixed md:flex items-center space-x-2'>
+                    {/* ✅ Theme toggle */}
+                    <button
+                        onClick={toggleTheme}
+                        className={`p-1 sm:p-2 transition-colors ${isDarkMode
+                            ? 'hover:bg-white hover:text-black text-gray-100'
+                            : 'hover:bg-black hover:text-gray-100 text-gray-600'
+                            }`}
+                    >
+                        {isDarkMode ? <Sun size={21} /> : <Moon size={21} />}
+                    </button>
+                </div>
+
+                {/* ✅ Error message */}
+                <AnimatePresence>
+                    {errorMessage && (
+                        <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.3 }}
+                            className="flex-shrink-0 bg-red-50 dark:bg-red-900/20 px-6 py-3 border-red-500 border-l-4 text-red-700 dark:text-red-200"
+                        >
+                            {errorMessage}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+
+                {/* ✅ Messages area, Loading, or Welcome screen */}
+                {isRoomLoading ? (
+                    // Show loading animation when switching rooms
+                    <LoadingAnimation isDarkMode={isDarkMode} 
+                    mainText={"Loading conversation..."}
+                    subText={"Getting your messages ready"}/>
+                    
+                ) : sortedMessages.length === 0 && !streamingMessage ? (
+                    // Show welcome screen when no messages and not loading
+                    <WelcomeScreen
+                        user={user}
+                        isDarkMode={isDarkMode}
+                        onToggleAI={toggleAiMode}
+                        aiMode={aiMode}
+                        onShareChat={handleShareChat}
+                    />
+                ) : (
+                    // Show messages when there are conversations
+                    <div className="flex-1 overflow-y-auto scrollbar-thin">
+                        <div className="mx-auto px-6 pt-4 max-w-4xl">
+                            {/* Messages */}
+                            {sortedMessages.map((msg, index) => (
+                                <MessageBubble
+                                    key={msg.id || `msg-${index}`}
+                                    msg={msg}
+                                    user={user}
+                                    isDarkMode={isDarkMode}
+                                    markdownComponents={markdownComponents}
+                                    formatTimestamp={formatTimestamp}
+                                    onShare={handleShareMessage}
+                                />
+                            ))}
+
+                            {/* Streaming message */}
+                            {streamingMessage && (
+                                <motion.div
+                                    initial={{ opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ duration: 0.3 }}
+                                    className="flex justify-start mb-4"
+                                >
+                                    <div className="mr-16 max-w-[70%]">
+                                        <div className="flex items-center mb-2 px-1">
+                                            <div className="bg-green-500 mr-2 rounded-full w-1.5 h-1.5 animate-pulse"></div>
+                                            <span className="font-medium text-gray-500 dark:text-gray-400 text-xs">collab</span>
+                                        </div>
+                                        <div className={`rounded-2xl rounded-bl-md shadow-sm px-4 py-3 ${isDarkMode
+                                            ? 'bg-green-900/70 hover:bg-green/40 text-green-400 border border-gray-800'
+                                            : 'bg-green-50 text-green-900 border border-green-200'
+                                            }`}>
+                                            <div className={`text-sm leading-relaxed pr-6 markdown-content ${isDarkMode ? 'dark' : 'light'
+                                                }`}>
+                                                <ReactMarkdown components={markdownComponents}>
+                                                    {streamingMessage.content}
+                                                </ReactMarkdown>
+                                            </div>
+                                            <div className="flex justify-end opacity-60 mt-2 text-xs">
+                                                <span className="text-green-600 dark:text-green-300 animate-pulse">
+                                                    typing...
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            )}
+                            <div ref={messagesEndRef} />
+                        </div>
+                    </div>
+                )}
+
+
+                {/* ✅ Input area with consistent spacing */}
+                <div className="flex-shrink-0 bg-transparent">
+                    <form onSubmit={sendMessage} className="mx-auto px-6 py-4 max-w-4xl">
+                        <div className={`flex-1 space-x-3 border ${isDarkMode ? "border-gray-800" : "border-gray-200"} `}>
+                            <div className="flex px-4">
+                                <motion.button
+                                    title='The functionality is not implemented yet'
+                                >
+
+                                    <Paperclip size={18} className={`${isDarkMode ? "text-white" : "text-gray-600"}`} />
+                                </motion.button>
+                                <input
+                                    type="text"
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    disabled={roomCreating}
+                                    className="bg-transparent disabled:opacity-50 px-4 py-3 dark:border-gray-700 rounded-xl focus:outline-none w-full dark:text-white disabled:cursor-not-allowed"
+                                    placeholder={roomCreating ? "Creating room..." : (aiMode ? "Message AI..." : "Type a message...")}
+                                />
+                                <div className="flex items-center pr-2">
+                                    <ToggleSwitch
+                                        isOn={aiMode}
+                                        onToggle={toggleAiMode}
+                                        disabled={roomCreating}
+                                        label="collab"
+                                        size="sm"
+                                    />
+                                </div>
+                                <motion.button
+                                    whileTap={{ scale: 0.95 }}
+                                    type="submit"
+                                    disabled={!input.trim() || roomCreating}
+                                    className={`py-3 rounded-xl font-medium transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${isDarkMode ? "text-white" : "text-gray-700"} `}
+                                >
+                                    {roomCreating ? (
+                                        <div className="border-2 border-white border-t-transparent rounded-full w-5 h-5 animate-spin"></div>
+                                    ) : (
+                                        <ArrowUp size={20} />
+                                    )}
+                                </motion.button>
+                            </div>
+
+                        </div>
+                    </form>
+                </div>
+            </div>
+            {/* ✅ Toast Notification */}
+            <AnimatePresence>
+                <Toast
+                    message={toast.message}
+                    isVisible={toast.isVisible}
+                    onClose={handleCloseToast}
+                />
+            </AnimatePresence>
+        </div>
+    );
+};
+
+export default ChatRoom;

@@ -1,0 +1,257 @@
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import {
+    MessageCircleDashed,
+    ArrowRight,
+
+    Moon,
+    Sun,
+} from 'lucide-react';
+
+const LandingPage = () => {
+    const [isDarkMode, setIsDarkMode] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const { isAuthenticated } = useAuth();
+    const navigate = useNavigate();
+
+
+    // Mouse tracking for dot animation
+    const mouseX = useMotionValue(0);
+    const mouseY = useMotionValue(0);
+    const ctaSectionRef = useRef(null);
+
+
+    const toggleTheme = () => {
+        setIsDarkMode(prev => !prev);
+    };
+
+    // Redirect if already authenticated
+    useEffect(() => {
+        if (isAuthenticated) {
+            navigate('/chat');
+        }
+    }, [isAuthenticated, navigate]);
+
+    const handleMouseMove = (e) => {
+        if (ctaSectionRef.current) {
+            const rect = ctaSectionRef.current.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / rect.width) * 100;
+            const y = ((e.clientY - rect.top) / rect.height) * 100;
+
+            ctaSectionRef.current.style.setProperty('--mouse-x', `${x}%`);
+            ctaSectionRef.current.style.setProperty('--mouse-y', `${y}%`);
+        }
+    };
+
+    // Much lighter CSS-only dot grid
+    const DotGrid = () => {
+        return (
+            <div
+                className="absolute inset-0 opacity-30 pointer-events-none"
+                style={{
+                    backgroundImage: `radial-gradient(circle, ${isDarkMode ? '#6b7280' : '#91969e'} 1px, transparent 1px)`,
+                    backgroundSize: '10px 10px',
+                    transition: 'all 0.3s ease'
+                }}
+            />
+        );
+    };
+
+    return (
+        <div className={`min-h-screen  transition-colors duration-300 ${isDarkMode
+            ? 'bg-[#0a0a0a] text-white'
+            : 'bg-gray-50 text-gray-900'
+            }`}
+            style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
+            {/* Navigation */}
+            <nav className={`hidden md:block sticky top-4 z-50 select-none backdrop-blur-xl border border-dashed border-gray-600 lg:max-w-[45%] md:max-w-[60%] mx-auto transition-colors ${isDarkMode
+                ? 'bg-[#0a0a0a]/80 border-gray-800'
+                : 'bg-gray-50/80 border-gray-200'
+                }`}>
+                <div className="mx-auto px-2 max-w-7xl">
+                    <div className="flex justify-between items-center h-12">
+                        {/* Logo */}
+                        <div
+                            className="flex items-center space-x-2 cursor-pointer"
+                            title='collab'
+                            onClick={() => navigate('/')}
+
+                        >
+                            <MessageCircleDashed size={32} className={isDarkMode ? 'text-white' : 'text-gray-900'} />
+                        </div>
+
+                        {/* Desktop Navigation */}
+                        <div className="hidden md:flex items-center space-x-8">
+                            <Link
+                                to="/login"
+                                className={`px-4 py-2  text-sm font-medium transition-colors active:scale-95 focus:outline-dotted focus:ring-2  focus:offset-4 ${isDarkMode
+                                    ? 'bg-white text-black hover:bg-gray-100 focus:ring-black focus:outline-white'
+                                    : 'bg-black text-white hover:bg-gray-800 focus:ring-black focus:outline-white'
+                                    }`}
+                            >
+                                Get started
+                            </Link>
+                        </div>
+
+
+                    </div>
+                </div>
+
+            </nav>
+            <nav >
+                <div className='md:hidden block ml-4 pt-6 cursor-pointer' title='collab' onClick={() => navigate('/')}><MessageCircleDashed size={36} /></div>
+                <div className={`fixed top-6 right-4 z-50 mx-auto backdrop-blur-md `}>
+                    <button
+                        onClick={toggleTheme}
+                        className={`p-2 transition-colors ${isDarkMode
+                            ? 'hover:bg-white hover:text-black text-gray-100'
+                            : 'hover:bg-black hover:text-gray-100 text-gray-600'
+                            }`}
+                    >
+                        {isDarkMode ? <Sun size={21} /> : <Moon size={21} />}
+                    </button>
+                </div>
+            </nav>
+
+            {/* Hero Section */}
+            <section className="relative flex items-center pb-6 min-h-[94vh] overflow-hidden">
+                <motion.div className="mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32 max-w-7xl"
+                    initial={{ opacity: 0, scale: 0.95 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.8, ease: "easeOut" }} >
+                    <div className="text-center">
+                        <motion.h1
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6 }}
+                            className={`sm:text-7xl text-6xl font-bold tracking-tight mb-6 ${isDarkMode ? 'text-white' : 'text-gray-900'
+                                }`}
+                        >
+                            Meet{' '}
+                            <span className={`${isDarkMode
+                                ? 'bg-gradient-to-r from-green-400 to-blue-800'
+                                : 'bg-gradient-to-r from-green-500 to-blue-500'
+                                } bg-clip-text text-transparent`}>
+                                collab
+                            </span>
+                        </motion.h1>
+                        <motion.p
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.1 }}
+                            className={`text-lg md:text-xl max-w-3xl mx-auto mb-8 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                                }`}
+                        >
+                            Brainstorming <u>ideas</u>? Solving <i>problems</i>? Need a fresh <b>perspective</b>? Don’t do it alone — team up with your friends on Collab.
+
+                        </motion.p>
+
+                        <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.6, delay: 0.2 }}
+                            className="flex sm:flex-row flex-col justify-center items-center gap-4 select-none"
+                        >
+                            <Link
+                                to="/login"
+                                className={`px-8 py-3 text-base font-medium transition-all duration-200 transform active:scale-95 focus:outline-dotted focus:ring-2  focus:offset-4 ${isDarkMode ? 'bg-white text-black hover:bg-gray-100  focus:ring-black focus:outline-white' : 'bg-black text-white hover:bg-gray-800  focus:ring-white  focus:outline-black'}`}
+                            >
+                                Start collaborating
+                                <ArrowRight size={16} className="inline ml-2" />
+                            </Link>
+                        </motion.div>
+                    </div>
+                </motion.div>
+
+
+            </section>
+
+
+            <section
+                ref={ctaSectionRef}
+                className={`h-[600px] flex items-center justify-center group relative py-20 overflow-hidden ${isDarkMode ? 'bg-gray-900/10' : 'bg-gray-50'}`}
+                onMouseMove={handleMouseMove}
+            >
+                {/* Lightweight Dot Grid Background */}
+                <DotGrid />
+
+                {/* Hover effect overlay */}
+                <div
+                    className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+                    style={{
+                        background: `radial-gradient(circle at var(--mouse-x, 25%) var(--mouse-y, 25%), ${isDarkMode ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.08)'} 0%, transparent 50%)`,
+                    }}
+                />
+                {/* Interactive Overlay */}
+                <div
+                    className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+                    style={{
+                        background: `radial-gradient(circle 100px at var(--mouse-x, 50%) var(--mouse-y, 50%), ${isDarkMode ? 'rgba(59, 130, 246, 0.1)' : 'rgba(59, 130, 246, 0.05)'} 0%, transparent 70%)`,
+                    }}
+                />
+                {/* Content */}
+                <div className="z-10 relative mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl text-center">
+                    <motion.h2
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6 }}
+                        viewport={{ once: true }}
+                        className={`text-3xl md:text-4xl font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'
+                            }`}
+                    >
+                        Ready to start collaborating?
+                    </motion.h2>
+                    <motion.p
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, delay: 0.1 }}
+                        viewport={{ once: true }}
+                        className={`text-lg mb-8 max-w-2xl mx-auto ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                            }`}
+                    >
+                        Join collab today and experience the power of collaborative problem-solving with your friends.
+                    </motion.p>
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, delay: 0.2 }}
+                        viewport={{ once: true }}
+                    >
+                        <Link
+                            to="/login"
+                            className={`inline-flex items-center select-none px-8 py-3 text-base font-medium transition-all duration-200 transform shadow-lg  hover:shadow-xl active:scale-95 focus:outline-dotted  focus:ring-2 focus:offset-4 ${isDarkMode
+                                ? 'bg-white text-black hover:bg-gray-100 focus:ring-black focus:outline-white'
+                                : 'bg-black text-white hover:bg-gray-800 focus:ring-white focus:outline-black'
+                                }`}
+                        >
+                            Get started for free
+                            <ArrowRight size={16} className="ml-2" />
+                        </Link>
+                    </motion.div>
+                </div>
+            </section>
+
+            {/* Footer */}
+            <footer className={`py-12 border-t ${isDarkMode ? 'border-gray-800' : 'border-gray-200'
+                }`}>
+                <div className="mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+                    <div className="flex md:flex-row flex-col justify-between items-center">
+                        <div className="flex justify-center items-center space-x-2 mb-4 md:mb-0 select-none">
+                            <MessageCircleDashed size={64} className={isDarkMode ? 'text-white' : 'text-gray-900'} />
+                            <span className="space-x-2 font-bold text-5xl">collab</span>
+                            {/* make color theme similar to above collab */}
+                        </div>
+                        <div className={` text-center text-sm ${isDarkMode ? 'border-gray-800 text-gray-400' : 'border-gray-200 text-gray-500'
+                            }`}>
+                            <p>&copy; 2025 collab Built for students, by Manas Rikhari.</p>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    );
+};
+
+export default LandingPage;

@@ -1,0 +1,106 @@
+import { Bot, Share, MessageCircleDashed } from 'lucide-react';
+import { motion } from 'framer-motion';
+
+const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) => {
+    return (
+        <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: "easeOut" }}
+            className="flex flex-1 justify-center items-center p-4 md:p-8 overflow-y-auto scrollbar-thin"
+        >
+            <div className="mx-auto w-full max-w-2xl text-center">
+                <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.2, duration: 0.5 }}
+                    className="mb-6"
+                >
+                    <div className={`w-16 h-16 mx-auto mb-4 rounded-full flex items-center justify-center ${isDarkMode ? 'bg-gray-800' : 'bg-gray-200'
+                        }`}>
+                        <MessageCircleDashed size={28} className={`${isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                            }`} />
+                    </div>
+
+                    <h1 className={`text-2xl md:text-3xl font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'
+                        }`}>
+                        Welcome back, {user?.username}! 👋
+                    </h1>
+
+                    <p className={`text-base md:text-lg ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                        }`}>
+                        Start chatting with your friends or enable AI mode to chat with collab
+                    </p>
+                </motion.div>
+
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.4, duration: 0.5 }}
+                    className="gap-4 grid grid-cols-2 mb-6"
+                >
+                    {/* ✅ Share Card - Modified text for virtual room */}
+                    <div
+                        className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${isDarkMode
+                            ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
+                            : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
+                            }`}
+                        onClick={onShareChat}
+                    >
+                        <div className={`w-10 h-10 mx-auto mb-3 rounded-lg flex items-center justify-center ${isDarkMode ? 'bg-blue-900/20' : 'bg-blue-50'
+                            }`}>
+                            <Share size={20} className={`${isDarkMode ? 'text-blue-400' : 'text-blue-600'
+                                }`} />
+                        </div>
+                        <h3 className={`text-base md:text-lg font-semibold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'
+                            }`}>
+                            Share Room
+                        </h3>
+                        <p className={`text-xs md:text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                            }`}>
+                            Click to create and share your room link with friends for collaboration.
+                        </p>
+                    </div>
+
+                    {/* AI Assistant Card - existing */}
+                    <div className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${aiMode
+                        ? isDarkMode
+                            ? 'bg-green-900/20 border-green-800 hover:border-green-700'
+                            : 'bg-green-50 border-green-200 hover:border-green-300'
+                        : isDarkMode
+                            ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
+                            : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
+                        }`} onClick={onToggleAI}>
+                        <div className={`w-10 h-10 mx-auto mb-3 rounded-lg flex items-center justify-center ${aiMode
+                            ? isDarkMode ? 'bg-green-900/40' : 'bg-green-100'
+                            : isDarkMode ? 'bg-green-900/20' : 'bg-green-50'
+                            }`}>
+                            <Bot size={20} className={`${aiMode
+                                ? isDarkMode ? 'text-green-300' : 'text-green-700'
+                                : isDarkMode ? 'text-green-400' : 'text-green-600'
+                                }`} />
+                        </div>
+                        <h3 className={`text-base md:text-lg font-semibold mb-2 ${aiMode
+                            ? isDarkMode ? 'text-green-300' : 'text-green-800'
+                            : isDarkMode ? 'text-white' : 'text-gray-900'
+                            }`}>
+                            Ask collab {aiMode && '✓'}
+                        </h3>
+                        <p className={`text-xs md:text-sm ${aiMode
+                            ? isDarkMode ? 'text-green-400' : 'text-green-700'
+                            : isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                            }`}>
+                            {aiMode
+                                ? 'AI Mode is active! Room will be created when you send a message.'
+                                : 'Ask collab, our AI assistant, for intelligent responses.'
+                            }
+                        </p>
+                    </div>
+                </motion.div>
+
+            </div>
+        </motion.div>
+    );
+};
+
+export default WelcomeScreen;

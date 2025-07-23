@@ -1,0 +1,68 @@
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
+import ProtectedRoute from './components/ProtectedRoute'
+import LandingPage from './pages/LandingPage'
+import Home from './pages/Home'
+import ChatRoom from './pages/ChatRoom'
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+import AuthSuccess from './pages/AuthSuccess'
+
+function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <div className="bg-gray-50 dark:bg-gray-950 min-h-screen lowercase">
+          <Routes>
+            {/* ✅ Landing page as root */}
+            <Route path="/" element={<LandingPage />} />
+
+            {/* ✅ Auth pages */}
+            <Route path="/auth/success" element={<AuthSuccess />} />
+            <Route path="/login" element={<Login />} />
+
+            {/* ✅ Virtual chat route - no room ID (default after login) */}
+            <Route
+              path="/chat"
+              element={
+                <ProtectedRoute>
+                  <ChatRoom />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* ✅ Specific room routes (for shared links) */}
+            <Route
+              path="/chat/:roomId"
+              element={
+                <ProtectedRoute>
+                  <ChatRoom />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* ✅ Keep other routes for backward compatibility */}
+            <Route
+              path="/home"
+              element={
+                <ProtectedRoute>
+                  <Home />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
+  )
+}
+
+export default App
