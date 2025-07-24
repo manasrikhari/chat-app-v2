@@ -2,30 +2,31 @@ import { useState, useEffect, useRef } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { useTheme } from '../context/ThemeContext';
 import {
     MessageCircleDashed,
     ArrowRight,
-
     Moon,
     Sun,
 } from 'lucide-react';
 
 const LandingPage = () => {
-    const [isDarkMode, setIsDarkMode] = useState(false);
+    const { isDarkMode, toggleTheme } = useTheme();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const { isAuthenticated } = useAuth();
     const navigate = useNavigate();
-
-
+    
+    
     // Mouse tracking for dot animation
     const mouseX = useMotionValue(0);
     const mouseY = useMotionValue(0);
     const ctaSectionRef = useRef(null);
-
-
-    const toggleTheme = () => {
-        setIsDarkMode(prev => !prev);
-    };
+    
+    
+    // const [isDarkMode, setIsDarkMode] = useState(false);
+    // const toggleTheme = () => {
+    //     setIsDarkMode(prev => !prev);
+    // };
 
     // Redirect if already authenticated
     useEffect(() => {

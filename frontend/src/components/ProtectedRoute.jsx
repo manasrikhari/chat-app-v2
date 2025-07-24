@@ -2,8 +2,10 @@ import { useAuth } from '../context/AuthContext';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useRef, useEffect } from 'react';
 import LoadingAnimation from './ChatRoom/LoadingAnimation';
+import { useTheme } from '../context/ThemeContext';
 
 const ProtectedRoute = ({ children }) => {
+    const { isDarkMode } = useTheme();
     const { isAuthenticated, isLoading } = useAuth();
     const location = useLocation();
     const wasAuthenticatedRef = useRef(isAuthenticated);
@@ -18,7 +20,7 @@ const ProtectedRoute = ({ children }) => {
     if (isLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center">
-                <LoadingAnimation />
+                <LoadingAnimation isDarkMode={isDarkMode} />
             </div>
         );
     }

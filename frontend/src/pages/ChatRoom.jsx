@@ -22,7 +22,7 @@ import MessageBubble from '../components/ChatRoom/MessageBubble';
 import ToggleSwitch from '../components/ChatRoom/ToggleSwitch';
 import LoadingAnimation from '../components/ChatRoom/LoadingAnimation';
 import TypingIndicator from '../components/ChatRoom/TypingIndicator';
-
+import { useTheme } from '../context/ThemeContext';
 
 
 // ✅ Add Geist font
@@ -72,9 +72,14 @@ const ChatRoom = () => {
     const [rooms, setRooms] = useState([]);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [toast, setToast] = useState({ message: '', isVisible: false });
-    const [isDarkMode, setIsDarkMode] = useState(false);
     const [typingUsers, setTypingUsers] = useState([]);
-
+    
+    const {isDarkMode, toggleTheme} = useTheme();
+    // const [isDarkMode, setIsDarkMode] = useState(false);
+    // const toggleTheme = useCallback(() => {
+    //     setIsDarkMode(prev => !prev);
+    // }, []);
+    
     useEffect(() => {
         const textarea = textareaRef.current;
         if (textarea) {
@@ -82,12 +87,6 @@ const ChatRoom = () => {
             textarea.style.height = textarea.scrollHeight + 'px';
         }
     }, [input]);
-
-    // ✅ Apply theme to document
-    useEffect(() => {
-        document.documentElement.classList.toggle('dark', isDarkMode);
-        localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
-    }, [isDarkMode]);
 
     // ✅ Function to create room when needed
     const createRoomIfNeeded = async () => {
@@ -175,10 +174,6 @@ const ChatRoom = () => {
         return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }, []);
 
-    // ✅ Update the toggleTheme function
-    const toggleTheme = useCallback(() => {
-        setIsDarkMode(prev => !prev);
-    }, []);
 
     const toggleSidebar = useCallback(() => {
         setSidebarCollapsed(prev => !prev);

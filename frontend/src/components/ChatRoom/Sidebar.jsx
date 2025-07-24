@@ -55,7 +55,7 @@ const Sidebar = ({ rooms, currentRoomId, onRoomSelect, user, onLogout, onHome, o
                             </h3>
                         </div>
 
-                        {sidebarRoomsLoading ? <LoadingAnimation mainText={"Loading rooms"} subText={"Getting your rooms"} /> : rooms.length > 0 ? (
+                        {sidebarRoomsLoading ? <LoadingAnimation mainText={"Loading rooms"} subText={"Getting your rooms"} isDarkMode={isDarkMode}/> : rooms.length > 0 ? (
                             <div className="space-y-1">
                                 {rooms.map((room) => (
                                     <div

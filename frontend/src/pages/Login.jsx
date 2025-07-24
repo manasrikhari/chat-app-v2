@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, ArrowRight, MessageCircleDashed, Moon, Sun } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
+import { useTheme } from '../context/ThemeContext';
 
 const Login = () => {
     const [formData, setFormData] = useState({
@@ -13,27 +14,14 @@ const Login = () => {
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const [isDarkMode, setIsDarkMode] = useState(false);
     const navigate = useNavigate();
     const { login, isAuthenticated } = useAuth();
-
-    // Load theme from localStorage
-    useEffect(() => {
-        const savedTheme = localStorage.getItem('theme');
-        if (savedTheme) {
-            setIsDarkMode(savedTheme === 'dark');
-        }
-    }, []);
-
-    // Apply theme to document
-    useEffect(() => {
-        document.documentElement.classList.toggle('dark', isDarkMode);
-        localStorage.setItem('theme', isDarkMode ? 'dark' : 'light');
-    }, [isDarkMode]);
-
-    const toggleTheme = () => {
-        setIsDarkMode(prev => !prev);
-    };
+    
+    const { isDarkMode, toggleTheme } = useTheme();
+    // const [isDarkMode, setIsDarkMode] = useState(false);
+    // const toggleTheme = () => {
+    //     setIsDarkMode(prev => !prev);
+    // };
 
     useEffect(() => {
         if (isAuthenticated) {

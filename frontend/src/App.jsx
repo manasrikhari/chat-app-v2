@@ -7,61 +7,65 @@ import ChatRoom from './pages/ChatRoom'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import AuthSuccess from './pages/AuthSuccess'
+import { ThemeProvider } from './context/ThemeContext'
 
 function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <div className="bg-gray-50 dark:bg-gray-950 min-h-screen lowercase">
-          <Routes>
-            {/* ✅ Landing page as root */}
-            <Route path="/" element={<LandingPage />} />
+    <ThemeProvider>
 
-            {/* ✅ Auth pages */}
-            <Route path="/auth/success" element={<AuthSuccess />} />
-            <Route path="/login" element={<Login />} />
+      <AuthProvider>
+        <BrowserRouter>
+          <div className="bg-gray-50 dark:bg-gray-950 min-h-screen lowercase">
+            <Routes>
+              {/* ✅ Landing page as root */}
+              <Route path="/" element={<LandingPage />} />
 
-            {/* ✅ Virtual chat route - no room ID (default after login) */}
-            <Route
-              path="/chat"
-              element={
-                <ProtectedRoute>
-                  <ChatRoom />
-                </ProtectedRoute>
-              }
-            />
+              {/* ✅ Auth pages */}
+              <Route path="/auth/success" element={<AuthSuccess />} />
+              <Route path="/login" element={<Login />} />
 
-            {/* ✅ Specific room routes (for shared links) */}
-            <Route
-              path="/chat/:roomId"
-              element={
-                <ProtectedRoute>
-                  <ChatRoom />
-                </ProtectedRoute>
-              }
-            />
+              {/* ✅ Virtual chat route - no room ID (default after login) */}
+              <Route
+                path="/chat"
+                element={
+                  <ProtectedRoute>
+                    <ChatRoom />
+                  </ProtectedRoute>
+                }
+              />
 
-            {/* ✅ Keep other routes for backward compatibility */}
-            <Route
-              path="/home"
-              element={
-                <ProtectedRoute>
-                  <Home />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </div>
-      </BrowserRouter>
-    </AuthProvider>
+              {/* ✅ Specific room routes (for shared links) */}
+              <Route
+                path="/chat/:roomId"
+                element={
+                  <ProtectedRoute>
+                    <ChatRoom />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* ✅ Keep other routes for backward compatibility */}
+              <Route
+                path="/home"
+                element={
+                  <ProtectedRoute>
+                    <Home />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute>
+                    <Dashboard />
+                  </ProtectedRoute>
+                }
+              />
+            </Routes>
+          </div>
+        </BrowserRouter>
+      </AuthProvider>
+    </ThemeProvider>
   )
 }
 
