@@ -359,19 +359,72 @@ io.on("connection", (socket) => {
     }
   }
 
-  // ✅ Update the message handler to pass userId instead of socket.aiMode
+  socket.on("user-typing", (data) => {
+    socket.to(data.room).emit("user-typing", {
+      userId: socket.userId,
+      username: socket.username,
+      room: data.room,
+    });
+  });
+
+  socket.on("user-stopped-typing", (data) => {
+    socket.to(data.room).emit("user-stopped-typing", {
+      userId: socket.userId,
+      username: socket.username,
+      room: data.room,
+    });
+  });
+
+  socket.on("ai-start-typing", (data) => {
+    console.log(`🤖 AI typing started for room: ${data.room}`);
+    socket.to(data.room).emit("ai-start-typing", {
+      room: data.room,
+    });
+  });
+
+  socket.on("ai-stop-typing", (data) => {
+    console.log(`🤖 AI typing stopped for room: ${data.room}`);
+    socket.to(data.room).emit("ai-stop-typing", {
+      room: data.room,
+    });
+  });
+
+  // ✅ SIMPLIFIED MESSAGE HANDLER - Trust frontend decisions
   socket.on("message", async (data) => {
     try {
-      // Save user message to database
-      const savedMessage = await messageService.saveMessage({
-        content: data.text,
-        type: "TEXT",
-        authorId: socket.userId,
-        roomId: data.room,
-        replyToId: data.replyToId || null,
+      console.log(`📨 Processing message from ${socket.username}:`, {
+        room: data.room,
+        text: data.text.slice(0, 50),
+        skipAI: data.skipAI,
+        optimisticId: data.optimisticId,
       });
 
-      // Fetch the complete message with reply data
+      // ✅ PARALLEL EXECUTION - DB save and AI response simultaneously
+      const promises = [];
+
+      // 1. Save message to database (async)
+      promises.push(
+        messageService.saveMessage({
+          content: data.text,
+          type: "TEXT",
+          authorId: socket.userId,
+          roomId: data.room,
+          replyToId: data.replyToId || null,
+        })
+      );
+
+      // 2. Trigger AI immediately if not skipped (async)
+      if (!data.skipAI) {
+        console.log("🚀 INSTANT AI TRIGGER - Frontend approved");
+        promises.push(handleAIResponse(data.room, data.text, socket.userId));
+      } else {
+        console.log("🚫 AI response skipped by frontend decision");
+      }
+
+      // 3. Wait for database save to complete
+      const [savedMessage] = await Promise.all(promises);
+
+      // ✅ Fetch complete message with reply data
       const completeMessage = await prisma.message.findUnique({
         where: { id: savedMessage.id },
         include: {
@@ -388,7 +441,7 @@ io.on("connection", (socket) => {
         },
       });
 
-      // Broadcast message with complete reply data
+      // ✅ Prepare message data for broadcasting
       const messageData = {
         id: completeMessage.id,
         user: socket.username,
@@ -396,7 +449,6 @@ io.on("connection", (socket) => {
         text: data.text,
         timestamp: completeMessage.createdAt,
         type: "TEXT",
-        optimisticId: data.optimisticId, // ✅ Include optimistic ID for replacement
         replyTo: completeMessage.replyTo
           ? {
               id: completeMessage.replyTo.id,
@@ -419,94 +471,56 @@ io.on("connection", (socket) => {
           : null,
       };
 
-      // ✅ SIMPLE APPROACH: Only send to other users in the room
-      // Don't send back to sender - they already have optimistic message
+      // ✅ BROADCAST STRATEGY - Send to others, confirm to sender
       socket.to(data.room).emit("message", messageData);
 
-      console.log(`📤 Message sent to other users in room ${data.room}`);
-
-      // ✅ Update the sender's optimistic message with real database ID
       socket.emit("message-confirmed", {
         optimisticId: data.optimisticId,
         realId: completeMessage.id,
         timestamp: completeMessage.createdAt,
       });
 
-      // ✅ Smart room renaming logic (unchanged)
-      try {
-        const roomMessages = await messageService.getRoomMessages(data.room);
-        const nonSystemMessages = roomMessages.filter(
-          (msg) => msg.type !== "SYSTEM"
-        );
+      console.log(`✅ Message processed and broadcasted to room ${data.room}`);
 
-        const currentRoom = await roomService.getRoomById(data.room);
-
-        if (
-          currentRoom &&
-          (currentRoom.name === "New Chat" ||
-            currentRoom.name.includes("New Chat")) &&
-          nonSystemMessages.length >= 3 &&
-          nonSystemMessages.length <= 6
-        ) {
-          console.log("🧠 Attempting to generate smart room name...");
-          const smartName = await generateSmartRoomName(
-            nonSystemMessages,
-            groq
+      // ✅ SMART ROOM NAMING (async, non-blocking)
+      setImmediate(async () => {
+        try {
+          const roomMessages = await messageService.getRoomMessages(data.room);
+          const nonSystemMessages = roomMessages.filter(
+            (msg) => msg.type !== "SYSTEM"
           );
+          const currentRoom = await roomService.getRoomById(data.room);
 
-          if (smartName) {
-            await prisma.room.update({
-              where: { id: data.room },
-              data: { name: smartName },
-            });
+          if (
+            currentRoom &&
+            (currentRoom.name === "New Chat" ||
+              currentRoom.name.includes("New Chat")) &&
+            nonSystemMessages.length >= 3 &&
+            nonSystemMessages.length <= 6
+          ) {
+            const smartName = await generateSmartRoomName(
+              nonSystemMessages,
+              groq
+            );
+            if (smartName) {
+              await prisma.room.update({
+                where: { id: data.room },
+                data: { name: smartName },
+              });
 
-            io.to(data.room).emit("room-name-updated", {
-              roomId: data.room,
-              newName: smartName,
-            });
-
-            console.log(`✅ Room ${data.room} renamed to: "${smartName}"`);
+              io.to(data.room).emit("room-name-updated", {
+                roomId: data.room,
+                newName: smartName,
+              });
+            }
           }
+        } catch (nameError) {
+          console.error("❌ Smart naming error:", nameError);
         }
-      } catch (nameError) {
-        console.error("❌ Error in smart naming:", nameError);
-      }
-
-      let repliedToType = null;
-      if (data.replyToId) {
-        const repliedToMsg = await prisma.message.findUnique({
-          where: { id: data.replyToId },
-          select: { type: true },
-        });
-        repliedToType = repliedToMsg?.type;
-      }
-
-      const manualTrigger = shouldTriggerAI(data.text, socket.userId);
-      const collabMode = userAIModes.get(socket.userId) || false;
-
-      let triggerAI = false;
-      if (data.replyToId) {
-        if (repliedToType === "AI_RESPONSE") {
-          // Replying to AI: allow collab mode or manual
-          triggerAI = manualTrigger || collabMode;
-        } else {
-          // Replying to user: only manual triggers
-          triggerAI = manualTrigger;
-        }
-      } else {
-        // Not a reply: allow collab mode or manual
-        triggerAI = manualTrigger || collabMode;
-      }
-
-      if (triggerAI) {
-        setTimeout(() => {
-          handleAIResponse(data.room, data.text, socket.userId);
-        }, 300);
-      }
+      });
     } catch (error) {
-      console.error("Error saving message:", error);
-      socket.emit("error", { message: "Failed to save message" });
-      // ✅ On error, remove the optimistic message
+      console.error("❌ Message handler error:", error);
+
       if (data.optimisticId) {
         socket.emit("message-error", {
           optimisticId: data.optimisticId,
@@ -591,7 +605,9 @@ io.on("connection", (socket) => {
     const maxLength = 5000;
 
     try {
-      // ✅ Get the requesting user's info
+      // ✅ EMIT AI TYPING TO ALL USERS (including sender)
+      io.to(roomId).emit("ai-start-typing", { room: roomId });
+
       let requestingUser = null;
       if (requestingUserId) {
         requestingUser = await userService.getUserById(requestingUserId);
@@ -618,16 +634,15 @@ io.on("connection", (socket) => {
           const content =
             msg.type === "AI_RESPONSE"
               ? msg.content
-              : `${username}: ${msg.content}`; // ✅ Add username to user messages
-
+              : `${username}: ${msg.content}`;
           return {
             role: msg.type === "AI_RESPONSE" ? "assistant" : "user",
             content: content,
           };
         })
-        .slice(-6); // Keep last 6 messages for context
+        .slice(-6);
 
-      // ✅ Enhanced system prompt with username awareness
+      // ✅ Enhanced system prompt
       let systemPrompt = `You are a helpful AI assistant in a group chat. Be concise, friendly, and helpful. Use markdown formatting when appropriate. Your name is collab. Respond to users when they mention you by your name
 
 When responding:
@@ -636,25 +651,16 @@ When responding:
 - Keep track of who said what based on the "username: message" format in the chat history`;
 
       if (requestingUser && userContext) {
-        systemPrompt += ` 
-
-The user ${requestingUser.username} just said: "${userContext}". Respond naturally and contextually to ${requestingUser.username}'s message.`;
+        systemPrompt += `\nThe user ${requestingUser.username} just said: "${userContext}". Respond naturally and contextually to ${requestingUser.username}'s message.`;
       } else if (requestingUser) {
-        systemPrompt += ` 
-
-${requestingUser.username} is asking for a response.`;
+        systemPrompt += `\n${requestingUser.username} is asking for a response.`;
       }
 
-      // ✅ Add current context to chat history if provided
       const messages = [
-        {
-          role: "system",
-          content: systemPrompt,
-        },
+        { role: "system", content: systemPrompt },
         ...chatHistory,
       ];
 
-      // ✅ If we have current context, add it as the latest message
       if (userContext && requestingUser) {
         messages.push({
           role: "user",
@@ -668,6 +674,9 @@ ${requestingUser.username} is asking for a response.`;
         hasContext: !!userContext,
       });
 
+      // ✅ STOP TYPING INDICATOR BEFORE STREAMING
+      io.to(roomId).emit("ai-stop-typing", { room: roomId });
+
       const stream = await groq.chat.completions.create({
         messages: messages,
         model: "llama-3.3-70b-versatile",
@@ -680,7 +689,6 @@ ${requestingUser.username} is asking for a response.`;
         const content = chunk.choices[0]?.delta?.content || "";
         if (content) {
           aiContent += content;
-
           if (aiContent.length > maxLength) {
             aiContent = aiContent.substring(0, maxLength) + "... [truncated]";
             break;
@@ -716,6 +724,10 @@ ${requestingUser.username} is asking for a response.`;
       );
     } catch (error) {
       console.error("❌ AI Error:", error);
+
+      // ✅ STOP TYPING ON ERROR
+      io.to(roomId).emit("ai-stop-typing", { room: roomId });
+
       io.to(roomId).emit("ai-error", {
         error: "Sorry, I encountered an error. Please try again.",
       });

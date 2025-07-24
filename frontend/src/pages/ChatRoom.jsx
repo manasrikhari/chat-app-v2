@@ -12,6 +12,7 @@ import {
     Share,
     Paperclip,
     ArrowUp,
+    MessageCircleDashed,
 } from 'lucide-react';
 import CodeBlock from '../components/ChatRoom/CodeBlock';
 import WelcomeScreen from '../components/ChatRoom/WelcomeScreen';
@@ -20,6 +21,7 @@ import Sidebar from '../components/ChatRoom/Sidebar';
 import MessageBubble from '../components/ChatRoom/MessageBubble';
 import ToggleSwitch from '../components/ChatRoom/ToggleSwitch';
 import LoadingAnimation from '../components/ChatRoom/LoadingAnimation';
+import TypingIndicator from '../components/ChatRoom/TypingIndicator';
 
 
 
@@ -39,6 +41,7 @@ if (typeof document !== 'undefined') {
 
 const ChatRoom = () => {
     const messagesEndRef = useRef(null);
+    const textareaRef = useRef(null);
     const { roomId } = useParams();
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -49,6 +52,8 @@ const ChatRoom = () => {
     const [isVirtualRoom, setIsVirtualRoom] = useState(!roomId);
     const [actualRoomId, setActualRoomId] = useState(roomId);
     const [roomCreating, setRoomCreating] = useState(false);
+
+    const [aiTyping, setAiTyping] = useState(false);
 
     // ✅ Set initial loading state based on roomId
     const [isRoomLoading, setIsRoomLoading] = useState(!!roomId); // ✅ True if roomId exists (page refresh)
@@ -68,7 +73,15 @@ const ChatRoom = () => {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [toast, setToast] = useState({ message: '', isVisible: false });
     const [isDarkMode, setIsDarkMode] = useState(false);
+    const [typingUsers, setTypingUsers] = useState([]);
 
+    useEffect(() => {
+        const textarea = textareaRef.current;
+        if (textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+    }, [input]);
 
     // ✅ Apply theme to document
     useEffect(() => {
@@ -231,6 +244,32 @@ const ChatRoom = () => {
         setToast({ message: '', isVisible: false });
     }, []);
 
+    // Add input change handler for typing detection
+    const [typingTimeout, setTypingTimeout] = useState(null);
+
+    // Update your input change handler (around line 1000, before sendMessage)
+    const handleInputChange = useCallback((e) => {
+        const value = e.target.value;
+        setInput(value);
+
+        if (!socket || isVirtualRoom) return;
+
+        // Emit typing event
+        socket.emit('user-typing', { room: actualRoomId });
+
+        // Clear existing timeout
+        if (typingTimeout) {
+            clearTimeout(typingTimeout);
+        }
+
+        // Set new timeout to stop typing
+        const newTimeout = setTimeout(() => {
+            socket.emit('user-stopped-typing', { room: actualRoomId });
+        }, 1000);
+
+        setTypingTimeout(newTimeout);
+    }, [socket, actualRoomId, isVirtualRoom, typingTimeout]);
+
     // ✅ Listen for real-time user count updates
     useEffect(() => {
         if (!socket) return;
@@ -275,7 +314,7 @@ const ChatRoom = () => {
     // ✅ Auto-scroll when messages change
     useEffect(() => {
         scrollToBottom();
-    }, [messages.length, streamingMessage]);
+    }, [messages.length, streamingMessage, replyTo, typingUsers, aiTyping]);
 
     // Update the socket connection useEffect
     useEffect(() => {
@@ -465,15 +504,51 @@ const ChatRoom = () => {
                     return prev;
                 }
 
-                return [...prev, {
+                const systemMessage = {
                     id: `system-${Date.now()}-${Math.random()}`, // ✅ More unique ID
                     user: 'System',
                     text: data.message,
                     timestamp: new Date(),
                     isSystem: true
-                }];
+                };
+
+                // ✅ Auto-hide system message after 5 seconds
+                setTimeout(() => {
+                    setMessages(currentMessages =>
+                        currentMessages.filter(msg => msg.id !== systemMessage.id)
+                    );
+                }, 3000);
+
+                return [...prev, systemMessage];
             });
         });
+
+        // Handle typing indicators
+        newSocket.on('user-typing', (data) => {
+            console.log('✍️ User typing:', data);
+            setTypingUsers(prev => {
+                const exists = prev.find(user => user.userId === data.userId);
+                if (exists) return prev;
+                return [...prev, { userId: data.userId, username: data.username }];
+            });
+        });
+
+        newSocket.on('user-stopped-typing', (data) => {
+            console.log('✋ User stopped typing:', data);
+            setTypingUsers(prev => prev.filter(user => user.userId !== data.userId));
+        });
+
+
+        newSocket.on('ai-start-typing', (data) => {
+            console.log('🤖 AI started typing');
+            setAiTyping(true);
+        });
+
+        newSocket.on('ai-stop-typing', (data) => {
+            console.log('🤖 AI stopped typing');
+            setAiTyping(false);
+        });
+
 
         // ✅ Handle messages from other users (simple - just add them)
         newSocket.on('message', (data) => {
@@ -548,6 +623,9 @@ const ChatRoom = () => {
         newSocket.on('ai-stream', (data) => {
             console.log('🤖 AI Stream received:', data);
 
+            // Stop typing indicator when AI response starts
+            setAiTyping(false);
+
             if (data.done) {
                 setMessages(prev => {
                     const exists = prev.some(msg =>
@@ -555,13 +633,12 @@ const ChatRoom = () => {
                         (data.savedId && msg.id === data.savedId)
                     );
                     if (exists) return prev;
-
                     return [...prev, {
                         id: data.savedId || `ai-${data.id}`,
                         text: data.content,
                         timestamp: new Date(),
                         isAI: true,
-                        user: 'AI'
+                        user: 'collab'
                     }];
                 });
                 setStreamingMessage(null);
@@ -577,9 +654,10 @@ const ChatRoom = () => {
         // ✅ Handle AI errors
         newSocket.on('ai-error', (data) => {
             console.error('🤖 AI Error:', data);
+            setAiTyping(false); // Stop typing on error
             setMessages(prev => [...prev, {
                 id: `ai-error-${Date.now()}`,
-                user: 'AI',
+                user: 'collab',
                 text: data.error,
                 timestamp: new Date(),
                 isAI: true,
@@ -672,24 +750,49 @@ const ChatRoom = () => {
     // ✅ Update the welcome screen to show virtual room status
     const showWelcomeScreen = messages.length === 0 && !streamingMessage;
 
-    // Update the sendMessage function around line 1000
     const sendMessage = useCallback(async (e) => {
         e.preventDefault();
-        if (!input.trim()) return;
+        if (!input.trim() || !socket) return;
 
         const messageText = input.trim();
 
-        // ✅ Use the current room ID or create a new room
+        // ✅ FRONTEND-ONLY AI TRIGGER DECISION (Instant)
+        const shouldTriggerAI = () => {
+            const hasManualTrigger = messageText.toLowerCase().includes('@ai') ||
+                messageText.toLowerCase().includes('@collab') ||
+                messageText.toLowerCase().includes('hey ai') ||
+                messageText.toLowerCase().includes('hey collab');
+
+            if (hasManualTrigger) return true; // Manual triggers always work
+
+            if (replyTo) {
+                // If replying to AI message, respect collab mode
+                if (replyTo.isAI) return aiMode;
+                // If replying to user message, NO AI trigger (even in collab mode)
+                return false;
+            }
+
+            // Regular message - follow collab mode
+            return aiMode;
+        };
+
+        const willAIRespond = shouldTriggerAI();
+
+        // ✅ INSTANT AI TYPING INDICATOR - Show immediately if AI will respond
+        if (willAIRespond) {
+            console.log('🤖 Showing AI typing indicator instantly');
+            socket.emit('ai-start-typing', { room: actualRoomId || 'virtual' });
+        }
+
         let roomIdToUse = actualRoomId;
         if (isVirtualRoom) {
             roomIdToUse = await createRoomIfNeeded();
+            if (!roomIdToUse) return;
         }
 
-        if (!roomIdToUse || !socket) return;
-
-        // ✅ OPTIMISTIC UPDATE - Add message to UI immediately
+        // ✅ OPTIMISTIC UPDATE - Add message immediately
         const optimisticMessage = {
-            id: `temp-${Date.now()}-${Math.random()}`, // Temporary ID
+            id: `temp-${Date.now()}-${Math.random()}`,
             user: user.username,
             userId: user.id,
             text: messageText,
@@ -697,7 +800,7 @@ const ChatRoom = () => {
             type: "TEXT",
             isAI: false,
             isSystem: false,
-            isOptimistic: true, // Flag to identify optimistic messages
+            isOptimistic: true,
             replyTo: replyTo ? {
                 id: replyTo.id,
                 content: replyTo.text,
@@ -708,25 +811,22 @@ const ChatRoom = () => {
             } : null,
         };
 
-        // ✅ Add optimistic message to UI immediately
+        // ✅ Update UI immediately
         setMessages(prev => [...prev, optimisticMessage]);
-
-        // ✅ Clear input and reply state immediately for better UX
         setInput('');
         setReplyTo(null);
 
-        console.log('📤 Sending message to room:', roomIdToUse);
-
-        // ✅ Send to socket in background
+        // ✅ Send message with AI trigger decision
         socket.emit('message', {
             room: roomIdToUse,
             text: messageText,
             timestamp: new Date(),
             replyToId: replyTo?.id || null,
-            optimisticId: optimisticMessage.id, // Send temp ID to match with real message
+            optimisticId: optimisticMessage.id,
+            skipAI: !willAIRespond // ✅ Tell server to skip AI processing if not needed
         });
 
-    }, [input, socket, isVirtualRoom, actualRoomId, createRoomIfNeeded, replyTo, user?.id]);
+    }, [input, socket, isVirtualRoom, actualRoomId, createRoomIfNeeded, replyTo, user?.id, aiMode]);
 
 
     // ✅ Manual AI trigger
@@ -763,13 +863,24 @@ const ChatRoom = () => {
             console.log(`🤖 AI Mode ${newMode ? 'ENABLED' : 'DISABLED'} - Server notified for room ${roomIdToUse}`);
         }
 
-        setMessages(prev => [...prev, {
+        // Replace the existing system message creation in toggleAiMode with:
+        const systemMessage = {
             id: `system-ai-${Date.now()}`,
             user: 'System',
             text: `AI Mode ${newMode ? 'enabled' : 'disabled'}. ${newMode ? 'AI will respond automatically.' : 'Use @ai or the AI button for responses.'}`,
             timestamp: new Date(),
             isSystem: true
-        }]);
+        };
+
+        setMessages(prev => [...prev, systemMessage]);
+
+        // ✅ Auto-hide AI mode system message after 3 seconds
+        setTimeout(() => {
+            setMessages(currentMessages =>
+                currentMessages.filter(msg => msg.id !== systemMessage.id)
+            );
+        }, 2000);
+
     }, [aiMode, socket, createRoomIfNeeded, actualRoomId]);
 
     // Update the handleLogout function around line 1400
@@ -869,7 +980,7 @@ const ChatRoom = () => {
                             {/* ✅ Share chat button */}
                             <button
                                 onClick={handleShareChat}
-                                className="flex items-center space-x-2 bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 p-[9px] md:px-3 md:py-1.5 font-medium text-white dark:text-black text-sm transition-colors"
+                                className="flex items-center space-x-2 bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black p-[9px] md:px-3 md:py-1.5 font-medium text-sm transition-colors"
                             >
                                 <Share size={14} />
                                 <span className="hidden lg:inline">Share</span>
@@ -919,10 +1030,10 @@ const ChatRoom = () => {
                 {/* ✅ Messages area, Loading, or Welcome screen */}
                 {isRoomLoading ? (
                     // Show loading animation when switching rooms
-                    <LoadingAnimation isDarkMode={isDarkMode} 
-                    mainText={"Loading conversation..."}
-                    subText={"Getting your messages ready"}/>
-                    
+                    <LoadingAnimation isDarkMode={isDarkMode}
+                        mainText={"Loading conversation..."}
+                        subText={"Getting your messages ready"} />
+
                 ) : sortedMessages.length === 0 && !streamingMessage ? (
                     // Show welcome screen when no messages and not loading
                     <WelcomeScreen
@@ -935,7 +1046,7 @@ const ChatRoom = () => {
                 ) : (
                     // Show messages when there are conversations
                     <div className="flex-1 overflow-y-auto scrollbar-thin">
-                        <div className="mx-auto px-6 pt-4 max-w-4xl">
+                        <div className="mx-auto px-2 sm:px-6 pt-4 max-w-4xl">
                             {/* Messages */}
                             {sortedMessages.map((msg, index) => (
                                 <MessageBubble
@@ -949,38 +1060,29 @@ const ChatRoom = () => {
                                     onReply={setReplyTo}
                                 />
                             ))}
-
+                            {/* Typing indicators */}
+                            <TypingIndicator
+                                users={typingUsers}
+                                isDarkMode={isDarkMode}
+                                aiTyping={aiTyping}
+                            />
                             {/* Streaming message */}
                             {streamingMessage && (
-                                <motion.div
-                                    initial={{ opacity: 0, y: 8 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    transition={{ duration: 0.3 }}
-                                    className="flex justify-start mb-4"
-                                >
-                                    <div className="mr-16 max-w-[70%]">
-                                        <div className="flex items-center mb-2 px-1">
-                                            <div className="bg-green-500 mr-2 rounded-full w-1.5 h-1.5 animate-pulse"></div>
-                                            <span className="font-medium text-gray-500 dark:text-gray-400 text-xs">collab</span>
+                                <div className="flex gap-3 mb-4">
+                                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
+                                        <MessageCircleDashed size={16}/>
+                                    </div>
+                                    <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
+                                        <div className="text-xs font-semibold mb-1 text-purple-600 dark:text-purple-400">
+                                            collab
                                         </div>
-                                        <div className={`rounded-2xl rounded-bl-md shadow-sm px-4 py-3 ${isDarkMode
-                                            ? 'bg-green-900/70 hover:bg-green/40 text-green-400 border border-gray-800'
-                                            : 'bg-green-50 text-green-900 border border-green-200'
-                                            }`}>
-                                            <div className={`text-sm leading-relaxed pr-6 markdown-content ${isDarkMode ? 'dark' : 'light'
-                                                }`}>
-                                                <ReactMarkdown components={markdownComponents}>
-                                                    {streamingMessage.content}
-                                                </ReactMarkdown>
-                                            </div>
-                                            <div className="flex justify-end opacity-60 mt-2 text-xs">
-                                                <span className="text-green-600 dark:text-green-300 animate-pulse">
-                                                    typing...
-                                                </span>
-                                            </div>
+                                        <div className="break-words text-sm">
+                                            <ReactMarkdown components={markdownComponents}>
+                                                {streamingMessage.content}
+                                            </ReactMarkdown>
                                         </div>
                                     </div>
-                                </motion.div>
+                                </div>
                             )}
                             <div ref={messagesEndRef} />
                         </div>
@@ -989,69 +1091,108 @@ const ChatRoom = () => {
 
 
                 {/* ✅ Input area with consistent spacing */}
-                {replyTo && (
-                    <div className="flex items-center px-4 py-2 mb-2 bg-gray-100 dark:bg-gray-800 rounded-lg border border-gray-300 dark:border-gray-700 max-w-4xl mx-auto">
-                        <div className="flex-1 truncate">
-                            <span className="font-semibold text-xs text-blue-600 dark:text-blue-300">
-                                Replying to {replyTo.user === user.username ? "You" : replyTo.user}:
-                            </span>
-                            <span className="ml-2 text-xs text-gray-700 dark:text-gray-200">
-                                {replyTo.text.slice(0, 60)}{replyTo.text.length > 60 ? "..." : ""}
-                            </span>
-                        </div>
-                        <button
-                            className="ml-2 text-xs text-gray-500 hover:text-red-500"
-                            onClick={() => setReplyTo(null)}
-                            title="Cancel reply"
-                        >
-                            ×
-                        </button>
-                    </div>
-                )}
-                <div className="flex-shrink-0 bg-transparent">
-                    <form onSubmit={sendMessage} className="mx-auto px-6 py-4 max-w-4xl">
-                        <div className={`flex-1 space-x-3 border ${isDarkMode ? "border-gray-800" : "border-gray-200"} `}>
-                            <div className="flex px-4">
-                                <motion.button
-                                    title='The functionality is not implemented yet'
-                                >
+                {/* Enhanced Input Section with Integrated Reply */}
+                <div className="px-4 pb-2 pt-2">
+                    <div className="max-w-4xl mx-auto">
+                        <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
 
-                                    <Paperclip size={18} className={`${isDarkMode ? "text-white" : "text-gray-600"}`} />
-                                </motion.button>
-                                <input
-                                    type="text"
-                                    value={input}
-                                    onChange={(e) => setInput(e.target.value)}
-                                    disabled={roomCreating}
-                                    className="bg-transparent disabled:opacity-50 px-4 py-3 dark:border-gray-700 rounded-xl focus:outline-none w-full dark:text-white disabled:cursor-not-allowed"
-                                    placeholder={roomCreating ? "Creating room..." : (aiMode ? "Message AI..." : "Type a message...")}
-                                />
-                                <div className="flex items-center pr-2">
-                                    <ToggleSwitch
-                                        isOn={aiMode}
-                                        onToggle={toggleAiMode}
-                                        disabled={roomCreating}
-                                        label="collab"
-                                        size="sm"
+                            {/* Reply Snippet - Inside Input Container */}
+                            {replyTo && (
+                                <div className="p-2  border-b border-gray-200 dark:border-gray-700">
+                                    <div className="flex items-start gap-3 rounded-xl p-3 border-l-4 bg-gray-100 dark:bg-gray-900/20  border-[#06ce9d]">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className="text-xs font-semibold  text-[#06ce9d] tracking-wide">
+                                                    {replyTo.userId === user?.id ? 'You' : (replyTo.isAI ? 'collab' : replyTo.user)}
+                                                </span>
+                                                <button
+                                                    onClick={() => setReplyTo(null)}
+                                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                            <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2 break-words">
+                                                {replyTo.text.length > 150 ? `${replyTo.text.slice(0, 150)}...` : replyTo.text}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Input Field Container */}
+                            <div className="flex items-end gap-3 py-2 px-4">
+
+                                {/* Main Input Field */}
+                                <div className="flex-1 relative">
+                                    <textarea
+                                        ref={textareaRef}
+                                        value={input}
+                                        onChange={handleInputChange}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && !e.shiftKey) {
+                                                e.preventDefault();
+                                                sendMessage(e);
+                                            }
+                                        }}
+                                        placeholder={replyTo ? "Type your reply..." : "Type a message..."}
+                                        rows={1}
+                                        className="w-full pt-3 bg-transparent border-none outline-none resize-none text-gray-800 dark:text-gray-200 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-32 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600"
+                                        disabled={!socket || connectionStatus !== 'Connected'}
+                                        style={{
+                                            minHeight: '48px',
+                                            fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif'
+                                        }}
                                     />
                                 </div>
-                                <motion.button
-                                    whileTap={{ scale: 0.95 }}
-                                    type="submit"
-                                    disabled={!input.trim() || roomCreating}
-                                    className={`py-3 rounded-xl font-medium transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${isDarkMode ? "text-white" : "text-gray-700"} `}
-                                >
-                                    {roomCreating ? (
-                                        <div className="border-2 border-white border-t-transparent rounded-full w-5 h-5 animate-spin"></div>
-                                    ) : (
-                                        <ArrowUp size={20} />
-                                    )}
-                                </motion.button>
-                            </div>
 
+                                {/* Action Buttons */}
+                                <div className="flex items-center gap-2 py-2">
+
+                                    {/* Attachment Button */}
+                                    <button
+                                    onClick={() => alert('File attachment feature coming soon!')}
+                                        className="p-2.5 hidden sm:block text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
+                                        title="Attach file"
+                                    >
+                                        <Paperclip size={18} />
+                                    </button>
+
+                                    <div className="flex items-center pr-2">
+                                        <ToggleSwitch
+                                            isOn={aiMode}
+                                            onToggle={toggleAiMode}
+                                            disabled={roomCreating}
+                                            label="collab"
+                                            size="sm"
+                                        />
+                                    </div>
+
+                                    {/* Send Button */}
+                                    <button
+                                        onClick={sendMessage}
+                                        disabled={!input.trim() || !socket || connectionStatus !== 'Connected'}
+                                        className={`p-2.5 rounded-full transition-all duration-200 ${input.trim() && socket && connectionStatus === 'Connected'
+                                            ? 'bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black shadow-lg hover:shadow-xl transform hover:scale-105'
+                                            : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
+                                            }`}
+                                        title="Send message"
+                                    >
+                                        <ArrowUp size={18} />
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                    </form>
+
+                        {/* Typing Indicator - Outside but close to input */}
+                        {/* <div className="mt-2">
+                            <TypingIndicator users={typingUsers} isDarkMode={isDarkMode} />
+                        </div> */}
+                    </div>
                 </div>
+
             </div>
             {/* ✅ Toast Notification */}
             <AnimatePresence>

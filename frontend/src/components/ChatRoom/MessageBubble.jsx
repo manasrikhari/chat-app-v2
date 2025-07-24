@@ -104,7 +104,7 @@ const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, f
                             className={`
                 border-l-4 p-2 mb-1 rounded cursor-pointer font-normal text-xs
                 ${isCurrentUser
-                                ? 'bg-[#eafce8] dark:bg-[#1a6a5d] border-[#06ce9d] dark:border-[#06ce9d]'
+                                ? 'bg-[#eafce8] dark:bg-[#1a6a5d] border-[#06ce9d] ]'
                                     : isAI
                                         ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-400 dark:border-purple-500'
                                         : 'bg-gray-200 dark:bg-gray-600 border-gray-400 dark:border-gray-500'

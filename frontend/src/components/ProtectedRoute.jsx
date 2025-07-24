@@ -1,6 +1,7 @@
 import { useAuth } from '../context/AuthContext';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useRef, useEffect } from 'react';
+import LoadingAnimation from './ChatRoom/LoadingAnimation';
 
 const ProtectedRoute = ({ children }) => {
     const { isAuthenticated, isLoading } = useAuth();
@@ -17,7 +18,7 @@ const ProtectedRoute = ({ children }) => {
     if (isLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center">
-                <div className="text-xl">Loading...</div>
+                <LoadingAnimation />
             </div>
         );
     }
