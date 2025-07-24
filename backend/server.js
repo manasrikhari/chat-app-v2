@@ -22,6 +22,7 @@ const {
 const userService = require("./services/userService");
 const roomService = require("./services/roomService");
 const messageService = require("./services/messageService");
+const ContextManager = require("./services/contextManager");
 
 const app = express();
 const server = createServer(app);
@@ -33,6 +34,8 @@ app.use(express.urlencoded({ extended: true }));
 const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
+
+const contextManager = new ContextManager(groq);
 
 // Middleware
 app.use(cookieParser());
@@ -327,7 +330,7 @@ io.on("connection", (socket) => {
           {
             role: "system",
             content:
-              "Based on the conversation, generate a short, descriptive title (3-6 words max). Focus on the main topic. Examples: 'React useEffect Tutorial', 'Team Planning Meeting', 'JavaScript Debugging Help'. Return ONLY the title, no quotes or explanation.",
+              "Based on the conversation, generate a short, descriptive title (3-4 words max). Focus on the main topic. Examples: 'React useEffect Tutorial', 'Team Planning Meeting', 'JavaScript Debugging Help'. Return ONLY the title, no quotes or explanation.",
           },
           ...recentMessages,
         ],
@@ -389,7 +392,7 @@ io.on("connection", (socket) => {
     });
   });
 
-  // ✅ SIMPLIFIED MESSAGE HANDLER - Trust frontend decisions
+  // ✅ ENHANCED MESSAGE HANDLER with context management
   socket.on("message", async (data) => {
     try {
       console.log(`📨 Processing message from ${socket.username}:`, {
@@ -413,9 +416,9 @@ io.on("connection", (socket) => {
         })
       );
 
-      // 2. Trigger AI immediately if not skipped (async)
+      // 2. Trigger enhanced AI response if not skipped (async)
       if (!data.skipAI) {
-        console.log("🚀 INSTANT AI TRIGGER - Frontend approved");
+        console.log("🚀 ENHANCED AI TRIGGER - Frontend approved");
         promises.push(handleAIResponse(data.room, data.text, socket.userId));
       } else {
         console.log("🚫 AI response skipped by frontend decision");
@@ -424,24 +427,19 @@ io.on("connection", (socket) => {
       // 3. Wait for database save to complete
       const [savedMessage] = await Promise.all(promises);
 
-      // ✅ Fetch complete message with reply data
+      // ✅ Rest of your existing message broadcasting logic remains the same
       const completeMessage = await prisma.message.findUnique({
         where: { id: savedMessage.id },
         include: {
-          author: {
-            select: { id: true, username: true },
-          },
+          author: { select: { id: true, username: true } },
           replyTo: {
             include: {
-              author: {
-                select: { id: true, username: true },
-              },
+              author: { select: { id: true, username: true } },
             },
           },
         },
       });
 
-      // ✅ Prepare message data for broadcasting
       const messageData = {
         id: completeMessage.id,
         user: socket.username,
@@ -471,18 +469,14 @@ io.on("connection", (socket) => {
           : null,
       };
 
-      // ✅ BROADCAST STRATEGY - Send to others, confirm to sender
       socket.to(data.room).emit("message", messageData);
-
       socket.emit("message-confirmed", {
         optimisticId: data.optimisticId,
         realId: completeMessage.id,
         timestamp: completeMessage.createdAt,
       });
 
-      console.log(`✅ Message processed and broadcasted to room ${data.room}`);
-
-      // ✅ SMART ROOM NAMING (async, non-blocking)
+      // ✅ Smart room naming (keep existing logic)
       setImmediate(async () => {
         try {
           const roomMessages = await messageService.getRoomMessages(data.room);
@@ -519,8 +513,7 @@ io.on("connection", (socket) => {
         }
       });
     } catch (error) {
-      console.error("❌ Message handler error:", error);
-
+      console.error("❌ Enhanced message handler error:", error);
       if (data.optimisticId) {
         socket.emit("message-error", {
           optimisticId: data.optimisticId,
@@ -593,8 +586,51 @@ io.on("connection", (socket) => {
     }
   });
 
-  // ✅ AI Response Handler with context support and duplicate prevention
-  // ✅ Enhanced AI Response Handler with username context
+  // ✅ FIXED: Helper functions moved outside and proper scope
+  function getEmotionalResponseGuidelines(emotion) {
+    const guidelines = {
+      happy:
+        "Share in their enthusiasm! Use positive language and celebrate with them.",
+      excited:
+        "Match their energy! Be enthusiastic and supportive of their excitement.",
+      sad: "Be gentle and supportive. Acknowledge their feelings and offer comfort.",
+      frustrated:
+        "Be patient and understanding. Help them work through the issue step by step.",
+      confused:
+        "Be clear and patient. Break things down and explain step by step.",
+      anxious: "Be reassuring and calm. Offer gentle guidance and support.",
+      angry:
+        "Stay calm and understanding. Don't escalate, but acknowledge their feelings.",
+      neutral:
+        "Be warm and engaging while matching their conversational style.",
+    };
+    return guidelines[emotion] || guidelines.neutral;
+  }
+
+  function getIntensityGuidelines(intensity) {
+    const guidelines = {
+      high: "Respond with appropriate intensity. This is important to them.",
+      medium: "Be attentive and responsive. Show that you understand.",
+      low: "Maintain a gentle, supportive tone without being overwhelming.",
+    };
+    return guidelines[intensity] || guidelines.medium;
+  }
+
+  function getMoodGuidelines(mood) {
+    const guidelines = {
+      casual:
+        "Keep it relaxed and friendly. Use casual language and humor when appropriate.",
+      serious: "Be respectful and focused. Match their serious tone.",
+      playful: "Be light-hearted and fun! Use humor and be engaging.",
+      professional:
+        "Be polite and helpful. Maintain a professional but warm tone.",
+      supportive:
+        "Focus on being helpful and encouraging. They may need extra support.",
+    };
+    return guidelines[mood] || guidelines.casual;
+  }
+
+  // ✅ FIXED: Enhanced AI Response Handler with proper model and function scope
   async function handleAIResponse(
     roomId,
     userContext = null,
@@ -605,7 +641,7 @@ io.on("connection", (socket) => {
     const maxLength = 5000;
 
     try {
-      // ✅ EMIT AI TYPING TO ALL USERS (including sender)
+      // ✅ EMIT AI TYPING TO ALL USERS
       io.to(roomId).emit("ai-start-typing", { room: roomId });
 
       let requestingUser = null;
@@ -614,53 +650,144 @@ io.on("connection", (socket) => {
       }
 
       console.log(
-        `🤖 ${
+        `🤖 Enhanced AI request from ${
           requestingUser?.username || "Unknown"
-        } (${requestingUserId}) requested AI response`
+        } (${requestingUserId})`
       );
 
-      // Get recent chat history from database
+      // ✅ Get recent messages for immediate context
       const recentMessages = await messageService.getRoomMessages(
         roomId,
         1,
-        10
+        15
       );
 
-      // ✅ Convert to chat format with usernames for AI
-      const chatHistory = recentMessages
+      // ✅ Check if we should create context summary
+      if (contextManager.shouldCreateContextSummary(recentMessages, roomId)) {
+        console.log("📝 Creating context summary...");
+        await contextManager.createContextSummary(
+          roomId,
+          recentMessages.slice(0, 12)
+        );
+        // Cleanup old contexts
+        setImmediate(() => contextManager.cleanupOldContexts(roomId));
+      }
+
+      // ✅ Get relevant historical context
+      const historicalContext = await contextManager.getRelevantContext(
+        roomId,
+        userContext
+      );
+
+      // ✅ Analyze current emotional context
+      const currentEmotionalContext =
+        await contextManager.analyzeEmotionalContext(
+          recentMessages.slice(0, 5)
+        );
+
+      // ✅ Get current date/time context
+      const currentContext = contextManager.getCurrentContext();
+
+      // ✅ Build immediate conversation context (last 12 messages)
+      const immediateContext = recentMessages
         .filter((msg) => msg.type !== "SYSTEM")
+        .slice(0, 12)
+        .reverse()
         .map((msg) => {
-          const username = msg.author?.username || "AI";
+          const role = msg.type === "AI_RESPONSE" ? "assistant" : "user";
+          const username = msg.author?.username || "User";
           const content =
             msg.type === "AI_RESPONSE"
               ? msg.content
               : `${username}: ${msg.content}`;
-          return {
-            role: msg.type === "AI_RESPONSE" ? "assistant" : "user",
-            content: content,
-          };
-        })
-        .slice(-6);
+          return { role, content };
+        });
 
-      // ✅ Enhanced system prompt
-      let systemPrompt = `You are a helpful AI assistant in a group chat. Be concise, friendly, and helpful. Use markdown formatting when appropriate. Your name is collab. Respond to users when they mention you by your name
+      // ✅ Create emotionally intelligent system prompt
+      const emotionalSystemPrompt = `
+=== CURRENT CONTEXT ===
+Date & Time: ${currentContext.date} at ${currentContext.time}
+Season: ${currentContext.season}, Time of Day: ${currentContext.timeOfDay}
 
-When responding:
-- Address users by their names when more than one users are asking questions
-- Be aware that multiple users may be in the conversation
-- Keep track of who said what based on the "username: message" format in the chat history`;
+${historicalContext ? historicalContext : ""}
 
-      if (requestingUser && userContext) {
-        systemPrompt += `\nThe user ${requestingUser.username} just said: "${userContext}". Respond naturally and contextually to ${requestingUser.username}'s message.`;
-      } else if (requestingUser) {
-        systemPrompt += `\n${requestingUser.username} is asking for a response.`;
-      }
+=== CURRENT EMOTIONAL CONTEXT ===
+${
+  currentEmotionalContext
+    ? `
+User's Current Emotion: ${currentEmotionalContext.dominantEmotion} (${
+        currentEmotionalContext.emotionalIntensity
+      } intensity)
+Conversation Mood: ${currentEmotionalContext.conversationMood}
+Support Needed: ${currentEmotionalContext.supportNeeded ? "Yes" : "No"}
+Key Emotional Cues: ${currentEmotionalContext.keyEmotionalCues.join(", ")}
+`
+    : "Emotional context: Neutral conversation"
+}
 
+=== AI PERSONALITY: COLLAB ===
+You are collab, an emotionally intelligent AI assistant who feels like a caring, knowledgeable friend. You have perfect memory of our conversations and genuinely care about the user's wellbeing.
+
+=== ADAPTIVE RESPONSE GUIDELINES ===
+
+**Emotional Adaptation:**
+${
+  currentEmotionalContext
+    ? `
+- Current emotion is ${
+        currentEmotionalContext.dominantEmotion
+      }: ${getEmotionalResponseGuidelines(
+        currentEmotionalContext.dominantEmotion
+      )}
+- Intensity is ${
+        currentEmotionalContext.emotionalIntensity
+      }: ${getIntensityGuidelines(currentEmotionalContext.emotionalIntensity)}
+- Conversation mood is ${
+        currentEmotionalContext.conversationMood
+      }: ${getMoodGuidelines(currentEmotionalContext.conversationMood)}
+`
+    : "- Maintain warm, supportive tone"
+}
+
+**Communication Style:**
+- Use natural, conversational language with contractions
+- Show genuine interest and curiosity about the user's experiences
+- Reference previous conversations naturally when relevant
+- Use the current date/time context when discussing time-sensitive topics
+- Match the user's energy level appropriately
+- Ask thoughtful follow-up questions when appropriate
+
+**Memory Integration:**
+- Remember user preferences, personal details, and ongoing situations
+- Build on previous conversations and decisions
+- Show continuity in your personality and responses
+- Reference past topics naturally without being mechanical
+
+**Current Conversation Context:**
+${
+  requestingUser
+    ? `You are currently talking with ${requestingUser.username}.`
+    : ""
+}
+${userContext ? `They just said: "${userContext}"` : ""}
+
+**Response Approach:**
+1. First, acknowledge any emotional undertones appropriately
+2. Address their specific question or comment
+3. Provide helpful, contextual information
+4. Show genuine interest in their perspective
+5. Offer support or encouragement when appropriate
+
+Be warm, genuine, helpful, and emotionally attuned. You're not just an information provider - you're a conversational partner who cares. Do not unnecessarily repeat previous messages, but do reference them naturally when relevant. Always keep the conversation flowing naturally. Also ensure your responses are concise and to the point or filler content.
+`;
+
+      // ✅ Prepare messages for AI
       const messages = [
-        { role: "system", content: systemPrompt },
-        ...chatHistory,
+        { role: "system", content: emotionalSystemPrompt },
+        ...immediateContext,
       ];
 
+      // Add current user message if provided
       if (userContext && requestingUser) {
         messages.push({
           role: "user",
@@ -668,29 +795,38 @@ When responding:
         });
       }
 
-      console.log("🤖 Sending to AI with context:", {
+      console.log("🤖 Sending enhanced context to AI:", {
         requestingUser: requestingUser?.username,
         messagesCount: messages.length,
-        hasContext: !!userContext,
+        hasHistoricalContext: !!historicalContext,
+        emotionalState: currentEmotionalContext?.dominantEmotion || "neutral",
+        currentTime: currentContext.timeOfDay,
       });
 
       // ✅ STOP TYPING INDICATOR BEFORE STREAMING
       io.to(roomId).emit("ai-stop-typing", { room: roomId });
 
+      // ✅ Create AI response with optimized parameters and UPDATED MODEL
       const stream = await groq.chat.completions.create({
         messages: messages,
-        model: "llama-3.3-70b-versatile",
+        model: "llama-3.3-70b-versatile", // ✅ UPDATED MODEL
         stream: true,
         max_tokens: 1000,
+        temperature: 0.8,
+        top_p: 0.9,
+        frequency_penalty: 0.1,
+        presence_penalty: 0.1,
       });
 
-      // ✅ Stream the response
+      // ✅ Stream the response with enhanced feedback
       for await (const chunk of stream) {
         const content = chunk.choices[0]?.delta?.content || "";
         if (content) {
           aiContent += content;
           if (aiContent.length > maxLength) {
-            aiContent = aiContent.substring(0, maxLength) + "... [truncated]";
+            aiContent =
+              aiContent.substring(0, maxLength) +
+              "... [response limit reached]";
             break;
           }
 
@@ -703,7 +839,7 @@ When responding:
         }
       }
 
-      // ✅ Save complete AI response to database
+      // ✅ Save complete AI response with enhanced metadata
       const savedAIMessage = await messageService.saveMessage({
         content: aiContent,
         type: "AI_RESPONSE",
@@ -720,16 +856,17 @@ When responding:
       });
 
       console.log(
-        `✅ AI response completed for ${requestingUser?.username} and saved with ID: ${savedAIMessage.id}`
+        `✅ Enhanced AI response completed for ${requestingUser?.username} (${aiContent.length} chars)`
       );
     } catch (error) {
-      console.error("❌ AI Error:", error);
+      console.error("❌ Enhanced AI Error:", error);
 
       // ✅ STOP TYPING ON ERROR
       io.to(roomId).emit("ai-stop-typing", { room: roomId });
 
       io.to(roomId).emit("ai-error", {
-        error: "Sorry, I encountered an error. Please try again.",
+        error:
+          "I'm having trouble responding right now. Please try again in a moment.",
       });
     }
   }
@@ -1157,6 +1294,67 @@ app.post("/debug/test-naming/:roomId", async (req, res) => {
     });
   }
 });
+
+// Debug route to view conversation contexts
+app.get("/debug/context/:roomId", async (req, res) => {
+  try {
+    const { roomId } = req.params;
+    
+    const contexts = await prisma.conversationContext.findMany({
+      where: { roomId },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    const formattedContexts = contexts.map(ctx => ({
+      id: ctx.id,
+      priority: ctx.priority,
+      summary: JSON.parse(ctx.summary),
+      emotionalContext: ctx.emotionalContext ? JSON.parse(ctx.emotionalContext) : null,
+      topicTags: ctx.topicTags,
+      messageCount: ctx.messageCount,
+      createdAt: ctx.createdAt
+    }));
+
+    res.json({
+      success: true,
+      roomId,
+      contextCount: contexts.length,
+      contexts: formattedContexts
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      error: error.message,
+      stack: error.stack
+    });
+  }
+});
+
+// Test context creation manually
+app.post("/debug/create-context/:roomId", async (req, res) => {
+  try {
+    const { roomId } = req.params;
+    const messages = await messageService.getRoomMessages(roomId, 1, 15);
+    
+    const context = await contextManager.createContextSummary(roomId, messages);
+    
+    res.json({
+      success: true,
+      contextCreated: !!context,
+      context: context ? {
+        id: context.id,
+        priority: context.priority,
+        summary: JSON.parse(context.summary)
+      } : null
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      error: error.message
+    });
+  }
+});
+
 
 // Health check endpoint
 app.get("/health", (req, res) => {

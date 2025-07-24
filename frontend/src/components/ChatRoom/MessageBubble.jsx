@@ -78,7 +78,7 @@ const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, f
                     className={`
             relative max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl px-2 py-2 rounded-md shadow-sm min-w-0 group
             ${isCurrentUser
-                        ? 'bg-[#d8fdd2] dark:bg-[#005d4a] text-black dark:text-white'
+                        ? 'bg-blue-500 dark:bg-blue-700 text-white'
                             : isAI
                                 ? 'bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200'
                                 : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
@@ -104,7 +104,7 @@ const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, f
                             className={`
                 border-l-4 p-2 mb-1 rounded cursor-pointer font-normal text-xs
                 ${isCurrentUser
-                                ? 'bg-[#eafce8] dark:bg-[#1a6a5d] border-[#06ce9d] ]'
+                                ? 'bg-gray-50 dark:bg-opacity-10 border-blue-300 dark:border-gray-400'
                                     : isAI
                                         ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-400 dark:border-purple-500'
                                         : 'bg-gray-200 dark:bg-gray-600 border-gray-400 dark:border-gray-500'
@@ -118,7 +118,7 @@ const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, f
                             <div className={`
                 font-semibold text-xs
                 ${isCurrentUser
-                                ? 'text-[#06ce9d]'
+                                ? 'text-blue-500 dark:text-gray-300'
                                     : isAI
                                         ? 'text-purple-700 dark:text-purple-300'
                                         : 'text-gray-700 dark:text-gray-300'
@@ -126,9 +126,9 @@ const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, f
               `}>
                                 {msg.replyTo.authorId === user.id
                                     ? "You"
-                                    : msg.replyTo.author?.username ||
-                                    msg.replyTo.user ||
-                                    (msg.replyTo.isAI ? "collab" : "Unknown User")}
+                                    : msg.replyTo.isAI
+                                        ? "collab" 
+                                        : (msg.replyTo.author?.username || msg.replyTo.user || "Unknown User")}
                             </div>
                             <div className={`
                 truncate
@@ -161,7 +161,7 @@ const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, f
                     <div className={`
             text-xs text-right mt-1
             ${isCurrentUser
-                        ? 'text-[#595e56] dark:text-[#cbdcdb]'
+                        ? 'text-gray-200 dark:text-[#cbdcdb]'
                         : 'text-[#595e56] dark:text-[#cbdcdb]'
                         }
           `}>

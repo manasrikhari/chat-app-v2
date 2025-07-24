@@ -800,8 +800,8 @@ const ChatRoom = () => {
                 id: replyTo.id,
                 content: replyTo.text,
                 authorId: replyTo.userId,
-                user: replyTo.user,
-                author: { username: replyTo.user },
+                user: replyTo.isAI ? "collab" : replyTo.user,
+                author: { username: replyTo.isAI ? "collab" : replyTo.user },
                 isAI: replyTo.isAI
             } : null,
         };
@@ -1094,10 +1094,10 @@ const ChatRoom = () => {
                             {/* Reply Snippet - Inside Input Container */}
                             {replyTo && (
                                 <div className="p-2  border-b border-gray-200 dark:border-gray-700">
-                                    <div className="flex items-start gap-3 rounded-xl p-3 border-l-4 bg-gray-100 dark:bg-gray-900/20  border-[#06ce9d]">
+                                    <div className="flex items-start gap-3 rounded-xl p-3 border-l-4 bg-gray-100 dark:bg-gray-900/60  border-blue-300 dark:border-gray-500">
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center justify-between mb-1">
-                                                <span className="text-xs font-semibold  text-[#06ce9d] tracking-wide">
+                                                <span className="text-xs font-semibold  text-blue-500 dark:text-gray-400 tracking-wide">
                                                     {replyTo.userId === user?.id ? 'You' : (replyTo.isAI ? 'collab' : replyTo.user)}
                                                 </span>
                                                 <button

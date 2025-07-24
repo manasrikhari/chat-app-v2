@@ -28,19 +28,20 @@ model User {
 }
 
 model Room {
-  id          String   @id @default(cuid())
-  name        String
+  id String @id @default(cuid())
+  name String
   description String?
-  isPrivate   Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
+  isPrivate Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
   // Relations
   creatorId String
-  creator   User           @relation("RoomCreator", fields: [creatorId], references: [id])
-  members   RoomMember[]
-  messages  Message[]
-
+  creator User @relation("RoomCreator", fields: [creatorId], references: [id])
+  members RoomMember[]
+  messages Message[]
+  contexts ConversationContext[] // Add this line
+  
   @@map("rooms")
 }
 
@@ -78,6 +79,24 @@ model Message {
   replies   Message[] @relation("MessageReply")
 
   @@map("messages")
+}
+
+model ConversationContext {
+  id           String   @id @default(cuid())
+  roomId       String
+  summary      String   @db.Text
+  priority     String   // HIGH, MEDIUM, LOW
+  emotionalContext String?
+  userPreferences String? @db.Text // JSON string
+  topicTags    String[]
+  messageCount Int
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  // Relations
+  room         Room     @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  
+  @@map("conversation_contexts")
 }
 
 enum RoomRole {
