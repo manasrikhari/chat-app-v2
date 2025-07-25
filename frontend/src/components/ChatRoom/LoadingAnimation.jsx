@@ -1,7 +1,8 @@
 import { motion } from 'framer-motion';
 import { MessageCircleDashed } from 'lucide-react';
+import { memo } from 'react';
 
-const LoadingAnimation = ({ isDarkMode, mainText, subText }) => {
+const LoadingAnimation = memo(({ isDarkMode, mainText, subText }) => {
     return (
         <motion.div
             initial={{ opacity: 0 }}
@@ -62,6 +63,6 @@ const LoadingAnimation = ({ isDarkMode, mainText, subText }) => {
             </div>
         </motion.div>
     );
-};
+});
 
 export default LoadingAnimation; 

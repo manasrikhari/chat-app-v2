@@ -61,7 +61,7 @@ const LandingPage = () => {
     };
 
     return (
-        <div className={`min-h-screen  transition-colors duration-300 ${isDarkMode
+        <div className={`lowercase min-h-screen  transition-colors duration-300 ${isDarkMode
             ? 'bg-[#0a0a0a] text-white'
             : 'bg-gray-50 text-gray-900'
             }`}

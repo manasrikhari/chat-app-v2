@@ -1,10 +1,10 @@
-import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { useState, memo } from "react";
+// import { motion } from "framer-motion";
 import { MessageCircleDashed, MoreVertical, Reply } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
 import ContextMenu from "./ContextMenu";
 
-const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, formatTimestamp, onShare, onReply }) => {
+const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatTimestamp, onShare, onReply }) => {
     const isCurrentUser = msg.userId === user?.id && !msg.isAI && !msg.isSystem;
     const isAI = msg.isAI;
     const isSystem = msg.isSystem;
@@ -147,7 +147,84 @@ const MessageBubble = React.memo(({ msg, user, isDarkMode, markdownComponents, f
                     {/* Message content */}
                     <div className="break-words text-sm">
                         {isAI ? (
-                            <ReactMarkdown components={markdownComponents}>
+                            <ReactMarkdown components=
+                            {{...markdownComponents,
+                                p: ({ children }) => (
+                                    <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
+                                        {children}
+                                    </p>
+                                ),
+                                ul: ({ children }) => (
+                                    <ul className="mb-4 ml-6 space-y-2 list-disc text-gray-800 dark:text-gray-200">
+                                        {children}
+                                    </ul>
+                                ),
+                                ol: ({ children }) => (
+                                    <ol className="mb-4 ml-6 space-y-2 list-decimal text-gray-800 dark:text-gray-200">
+                                        {children}
+                                    </ol>
+                                ),
+                                li: ({ children }) => (
+                                    <li className="leading-relaxed text-gray-800 dark:text-gray-200">
+                                        {children}
+                                    </li>
+                                ),
+                                h1: ({ children }) => (
+                                    <h1 className="text-xl font-bold mb-4 mt-6 first:mt-0 text-purple-700 dark:text-purple-300 border-b border-purple-200 dark:border-purple-600 pb-2">
+                                        {children}
+                                    </h1>
+                                ),
+                                h2: ({ children }) => (
+                                    <h2 className="text-lg font-semibold mb-3 mt-5 first:mt-0 text-purple-700 dark:text-purple-300">
+                                        {children}
+                                    </h2>
+                                ),
+                                h3: ({ children }) => (
+                                    <h3 className="text-base font-semibold mb-2 mt-4 first:mt-0 text-purple-700 dark:text-purple-300">
+                                        {children}
+                                    </h3>
+                                ),
+                                strong: ({ children }) => (
+                                    <strong className="font-semibold text-purple-800 dark:text-purple-200">
+                                        {children}
+                                    </strong>
+                                ),
+                                em: ({ children }) => (
+                                    <em className="italic text-purple-700 dark:text-purple-300">
+                                        {children}
+                                    </em>
+                                ),
+                                blockquote: ({ children }) => (
+                                    <blockquote className="border-l-4 border-purple-300 dark:border-purple-600 pl-4 my-4 italic text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 py-3 rounded-r">
+                                        {children}
+                                    </blockquote>
+                                ),
+                                hr: () => (
+                                    <hr className="my-6 border-purple-200 dark:border-purple-700" />
+                                ),
+                                table: ({ children }) => (
+                                    <div className="overflow-x-auto my-4">
+                                        <table className="min-w-full divide-y divide-purple-200 dark:divide-purple-700 border border-purple-200 dark:border-purple-700 rounded-lg">
+                                            {children}
+                                        </table>
+                                    </div>
+                                ),
+                                thead: ({ children }) => (
+                                    <thead className="bg-purple-50 dark:bg-purple-900/30">
+                                        {children}
+                                    </thead>
+                                ),
+                                th: ({ children }) => (
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">
+                                        {children}
+                                    </th>
+                                ),
+                                td: ({ children }) => (
+                                    <td className="px-4 py-2 text-sm text-gray-800 dark:text-gray-200 border-t border-purple-200 dark:border-purple-700">
+                                        {children}
+                                    </td>
+                                )
+                            }}>
                                 {msg.text}
                             </ReactMarkdown>
                         ) : (

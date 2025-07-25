@@ -1,12 +1,11 @@
+// services/contextManager.js
 const { prisma } = require("./database");
-const Groq = require("groq-sdk");
 
 class ContextManager {
-  constructor(groq) {
-    this.groq = groq;
+  constructor(aiProvider) {
+    this.aiProvider = aiProvider;
   }
 
-  // Get current date and time context
   getCurrentContext() {
     const now = new Date();
     const currentDate = now.toLocaleDateString("en-US", {
@@ -48,7 +47,7 @@ class ContextManager {
     return "night";
   }
 
-  // ✅ FIXED: Updated model name
+  // ✅ Use AI provider instead of direct groq calls
   async analyzeEmotionalContext(messages) {
     if (!messages || messages.length === 0) return null;
 
@@ -62,28 +61,34 @@ class ContextManager {
 
     try {
       const prompt = `
-      Analyze the emotional tone and context from these recent messages. Respond with a JSON object only:
-      
-      {
-        "dominantEmotion": "happy|sad|excited|frustrated|confused|neutral|anxious|angry",
-        "emotionalIntensity": "low|medium|high",
-        "supportNeeded": true|false,
-        "conversationMood": "casual|serious|playful|professional|supportive",
-        "keyEmotionalCues": ["cue1", "cue2"]
+Analyze the emotional tone from these messages. Reply ONLY as JSON:
+{
+  "dominantEmotion": "happy|sad|excited|frustrated|confused|neutral|anxious|angry",
+  "emotionalIntensity": "low|medium|high",
+  "supportNeeded": true|false,
+  "conversationMood": "casual|serious|playful|supportive",
+  "keyEmotionalCues": ["cue1", "cue2"]
+}
+Messages:
+${recentUserMessages}
+`;
+
+
+      const stream = await this.aiProvider.generateResponse(
+        [{ role: "user", content: prompt }],
+        {
+          maxTokens: 200,
+          temperature: 0.3,
+        }
+      );
+
+      let response = "";
+      for await (const chunk of stream) {
+        const content = chunk.choices?.[0]?.delta?.content || "";
+        response += content;
       }
 
-      Messages to analyze:
-      ${recentUserMessages}
-      `;
-
-      const response = await this.groq.chat.completions.create({
-        messages: [{ role: "user", content: prompt }],
-        model: "llama-3.3-70b-versatile", // ✅ UPDATED MODEL
-        max_tokens: 200,
-        temperature: 0.3,
-      });
-
-      return JSON.parse(response.choices[0].message.content);
+      return JSON.parse(response);
     } catch (error) {
       console.error("❌ Emotional analysis error:", error);
       return {
@@ -96,7 +101,7 @@ class ContextManager {
     }
   }
 
-  // ✅ FIXED: Updated model name
+  // ✅ Use AI provider for context summaries
   async createContextSummary(roomId, messages) {
     if (!messages || messages.length < 8) return null;
 
@@ -115,42 +120,47 @@ class ContextManager {
         .join("\n");
 
       const prompt = `
-      Current context: ${contextData.date} at ${contextData.time} (${contextData.season}, ${contextData.timeOfDay})
-      
-      Analyze this conversation and create a comprehensive context summary. Return a JSON object with this exact structure:
+You're summarizing a conversation.
 
-      {
-        "keyTopics": ["topic1", "topic2", "topic3"],
-        "userInfo": {
-          "preferences": "user preferences mentioned",
-          "personalDetails": "important personal information shared",
-          "currentSituation": "what the user is currently dealing with"
-        },
-        "conversationThemes": ["theme1", "theme2"],
-        "importantDecisions": "key decisions or conclusions reached",
-        "emotionalJourney": "how the user's emotional state has evolved",
-        "unfinishedBusiness": "topics that need follow-up",
-        "aiPersonality": "how collab should adapt based on this conversation",
-        "priority": "HIGH|MEDIUM|LOW",
-        "contextType": "problem_solving|casual_chat|learning|emotional_support|planning"
+Reply ONLY as JSON with this structure:
+{
+  "keyTopics": ["..."],
+  "userInfo": {
+    "preferences": "...",
+    "personalDetails": "...",
+    "currentSituation": "..."
+  },
+  "conversationThemes": ["..."],
+  "importantDecisions": "...",
+  "emotionalJourney": "...",
+  "unfinishedBusiness": "...",
+  "aiPersonality": "...",
+  "priority": "HIGH|MEDIUM|LOW",
+  "contextType": "problem_solving|casual_chat|learning|support|planning"
+}
+
+Current time: ${contextData.date}, ${contextData.time} (${contextData.season}, ${contextData.timeOfDay})
+Conversation:
+${conversationText}
+`;
+
+
+      const stream = await this.aiProvider.generateResponse(
+        [{ role: "user", content: prompt }],
+        {
+          maxTokens: 500,
+          temperature: 0.4,
+        }
+      );
+
+      let response = "";
+      for await (const chunk of stream) {
+        const content = chunk.choices?.[0]?.delta?.content || "";
+        response += content;
       }
 
-      Focus on information that would help maintain context in future conversations.
+      const summaryData = JSON.parse(response);
 
-      Conversation:
-      ${conversationText}
-      `;
-
-      const response = await this.groq.chat.completions.create({
-        messages: [{ role: "user", content: prompt }],
-        model: "llama-3.3-70b-versatile", // ✅ UPDATED MODEL
-        max_tokens: 500,
-        temperature: 0.4,
-      });
-
-      const summaryData = JSON.parse(response.choices[0].message.content);
-
-      // Save to database
       const savedContext = await prisma.conversationContext.create({
         data: {
           roomId,
@@ -173,7 +183,7 @@ class ContextManager {
     }
   }
 
-  // Get relevant context for AI response
+  // Rest of the methods remain the same...
   async getRelevantContext(roomId, currentMessage = null) {
     try {
       const contexts = await prisma.conversationContext.findMany({
@@ -214,57 +224,46 @@ class ContextManager {
     }
   }
 
-  // Format context for AI consumption
   formatContextForAI(contexts) {
     if (!contexts || contexts.length === 0) return null;
 
-    let formattedContext = "=== CONVERSATION MEMORY ===\n";
+    let formattedContext = "[mem:start]\n";
 
-    contexts.forEach((ctx, index) => {
+    contexts.forEach((ctx, i) => {
       const { summary, emotional, priority } = ctx;
 
-      formattedContext += `\n--- Context ${
-        index + 1
-      } (Priority: ${priority}) ---\n`;
+      formattedContext += `\n[mem#${i + 1}|${priority}]\n`;
 
-      if (summary.userInfo) {
-        formattedContext += `User Info: ${JSON.stringify(summary.userInfo)}\n`;
-      }
+      if (summary.userInfo)
+        formattedContext += `usr: ${
+          summary.userInfo.currentSituation || "-"
+        }, prefs: ${summary.userInfo.preferences || "-"}\n`;
 
-      if (summary.keyTopics && summary.keyTopics.length > 0) {
-        formattedContext += `Topics Discussed: ${summary.keyTopics.join(
+      if (summary.keyTopics?.length)
+        formattedContext += `topics: ${summary.keyTopics.join(", ")}\n`;
+
+      if (summary.conversationThemes?.length)
+        formattedContext += `themes: ${summary.conversationThemes.join(
           ", "
         )}\n`;
-      }
 
-      if (summary.conversationThemes) {
-        formattedContext += `Conversation Themes: ${summary.conversationThemes.join(
-          ", "
-        )}\n`;
-      }
+      if (summary.importantDecisions)
+        formattedContext += `decisions: ${summary.importantDecisions}\n`;
 
-      if (summary.importantDecisions) {
-        formattedContext += `Decisions Made: ${summary.importantDecisions}\n`;
-      }
+      if (summary.unfinishedBusiness)
+        formattedContext += `todo: ${summary.unfinishedBusiness}\n`;
 
-      if (summary.unfinishedBusiness) {
-        formattedContext += `Follow-up Needed: ${summary.unfinishedBusiness}\n`;
-      }
+      if (emotional)
+        formattedContext += `mood: ${emotional.conversationMood}, emo: ${emotional.dominantEmotion} (${emotional.emotionalIntensity})\n`;
 
-      if (emotional) {
-        formattedContext += `Emotional Context: ${emotional.dominantEmotion} (${emotional.emotionalIntensity} intensity), Mood: ${emotional.conversationMood}\n`;
-      }
-
-      if (summary.aiPersonality) {
-        formattedContext += `AI Adaptation: ${summary.aiPersonality}\n`;
-      }
+      if (summary.aiPersonality)
+        formattedContext += `personalityHint: ${summary.aiPersonality}\n`;
     });
 
-    formattedContext += "\n=== END CONVERSATION MEMORY ===\n";
+    formattedContext += "[mem:end]";
     return formattedContext;
   }
 
-  // Check if context summary should be created
   shouldCreateContextSummary(messages, roomId) {
     if (!messages || messages.length < 8) return false;
 
@@ -278,7 +277,6 @@ class ContextManager {
     return Object.values(triggers).some((trigger) => trigger);
   }
 
-  // Helper methods for context triggers
   containsImportantInfo(messages) {
     const importantKeywords = [
       "remember",
@@ -368,7 +366,6 @@ class ContextManager {
     return [...new Set(allWords)];
   }
 
-  // Cleanup old contexts to manage storage
   async cleanupOldContexts(roomId) {
     try {
       const highPriorityContexts = await prisma.conversationContext.findMany({

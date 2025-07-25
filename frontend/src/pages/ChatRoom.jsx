@@ -7,12 +7,18 @@ import { useAuth } from '../context/AuthContext';
 import {
     Sun,
     Moon,
-    Bot,
     Users,
     Share,
     Paperclip,
     ArrowUp,
     MessageCircleDashed,
+    Sparkles,
+    Bot,
+    BrainCircuit,
+    Brain,
+    Menu,
+    ChevronRight,
+    PanelLeftOpen,
 } from 'lucide-react';
 import CodeBlock from '../components/ChatRoom/CodeBlock';
 import WelcomeScreen from '../components/ChatRoom/WelcomeScreen';
@@ -73,13 +79,17 @@ const ChatRoom = () => {
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
     const [toast, setToast] = useState({ message: '', isVisible: false });
     const [typingUsers, setTypingUsers] = useState([]);
-    
-    const {isDarkMode, toggleTheme} = useTheme();
+    const [availableModels, setAvailableModels] = useState([]);
+    const [currentModel, setCurrentModel] = useState('llama-4-scout'); // Default to llama-4
+    const [modelSelectorOpen, setModelSelectorOpen] = useState(false);
+    const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+    const { isDarkMode, toggleTheme } = useTheme();
     // const [isDarkMode, setIsDarkMode] = useState(false);
     // const toggleTheme = useCallback(() => {
     //     setIsDarkMode(prev => !prev);
     // }, []);
-    
+
     useEffect(() => {
         const textarea = textareaRef.current;
         if (textarea) {
@@ -220,7 +230,7 @@ const ChatRoom = () => {
     }, [navigate]);
 
     const handleNewChat = useCallback(() => {
-        navigate('/');
+        navigate('/chat');
     }, [navigate]);
 
     // ✅ Modified share handler
@@ -238,6 +248,24 @@ const ChatRoom = () => {
     const handleCloseToast = useCallback(() => {
         setToast({ message: '', isVisible: false });
     }, []);
+
+    const handleModelChange = useCallback((modelKey) => {
+        if (!socket || modelKey === currentModel) return;
+
+        console.log(`🔄 Switching to model: ${modelKey}`);
+
+        // Emit model preference change to the server
+        socket.emit('set-model-preference', { modelKey });
+        setModelSelectorOpen(false);
+    }, [socket, currentModel]);
+
+    const getCurrentModelInfo = useCallback(() => {
+        return availableModels.find(model => model.key === currentModel) || {
+            key: 'llama-4-scout',
+            name: 'Llama 4 Scout 17B',
+            type: 'conversational'
+        };
+    }, [availableModels, currentModel]);
 
     // Add input change handler for typing detection
     const [typingTimeout, setTypingTimeout] = useState(null);
@@ -350,6 +378,8 @@ const ChatRoom = () => {
             setConnectionStatus('Connected');
             setLoadingState('loading');
 
+            newSocket.emit('get-available-models');
+
             // ✅ Only clear messages if we're actually switching rooms
             if (roomId) {
                 // Don't clear messages if we're just reconnecting to the same room
@@ -385,6 +415,28 @@ const ChatRoom = () => {
                 });
                 // ✅ No loading for virtual room
                 resolveLoading();
+            }
+        });
+
+        newSocket.on('available-models', (data) => {
+            console.log('📋 Available models received:', data);
+            if (data.models) {
+                setAvailableModels(data.models);
+            }
+            // Set the current model based on user preference or default to llama-4-scout
+            setCurrentModel(data.currentModel || 'llama-4-scout');
+        });
+
+        // ✅ Handle confirmation that the model preference was updated
+        newSocket.on('model-preference-updated', (data) => {
+            console.log('✅ Model preference updated on server:', data);
+            if (data.success) {
+                setCurrentModel(data.modelKey);
+                const modelInfo = availableModels.find(m => m.key === data.modelKey);
+                setToast({
+                    message: `Switched to ${modelInfo?.name || data.modelKey}`,
+                    isVisible: true
+                });
             }
         });
 
@@ -512,7 +564,7 @@ const ChatRoom = () => {
                     setMessages(currentMessages =>
                         currentMessages.filter(msg => msg.id !== systemMessage.id)
                     );
-                }, 3000);
+                }, 2000);
 
                 return [...prev, systemMessage];
             });
@@ -858,23 +910,7 @@ const ChatRoom = () => {
             console.log(`🤖 AI Mode ${newMode ? 'ENABLED' : 'DISABLED'} - Server notified for room ${roomIdToUse}`);
         }
 
-        // Replace the existing system message creation in toggleAiMode with:
-        const systemMessage = {
-            id: `system-ai-${Date.now()}`,
-            user: 'System',
-            text: `AI Mode ${newMode ? 'enabled' : 'disabled'}. ${newMode ? 'AI will respond automatically.' : 'Use @ai or the AI button for responses.'}`,
-            timestamp: new Date(),
-            isSystem: true
-        };
 
-        setMessages(prev => [...prev, systemMessage]);
-
-        // ✅ Auto-hide AI mode system message after 3 seconds
-        setTimeout(() => {
-            setMessages(currentMessages =>
-                currentMessages.filter(msg => msg.id !== systemMessage.id)
-            );
-        }, 2000);
 
     }, [aiMode, socket, createRoomIfNeeded, actualRoomId]);
 
@@ -908,6 +944,122 @@ const ChatRoom = () => {
         console.log('🔄 RENDER TRIGGER - RoomId changed:', roomId);
     }, [roomId]);
 
+    // In ChatRoom.jsx, add this component definition before the return statement
+
+    const ModelSelector = () => {
+        const currentModelInfo = getCurrentModelInfo();
+
+        return (
+            <div className="relative model-selector-container"> {/* Added class for outside click detection */}
+                {/* Model Toggle Button */}
+                <button
+                    onClick={() => setModelSelectorOpen(!modelSelectorOpen)}
+                    className={`
+          p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2
+          ${isDarkMode
+                            ? 'hover:bg-gray-600 text-gray-200'
+                            : 'hover:bg-gray-200 text-gray-700'
+                        }
+        `}
+                    title={`Current model: ${currentModelInfo.name}`}
+                >
+                    {currentModelInfo.type === 'conversational' ? (
+                        <Sparkles size={20} className="text-purple-500" />
+                    ) : (
+                        <BrainCircuit size={20} className="text-blue-500" />
+                    )}
+                    {/* <span className="text-xs font-medium hidden sm:block">
+                        {currentModelInfo.key === 'llama-4-scout' ? 'Scout' : 'Llama 3.3'}
+                    </span> */}
+                </button>
+
+                {/* Model Dropdown Menu */}
+                <AnimatePresence>
+                    {modelSelectorOpen && (
+                        <motion.div
+                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            className={`
+              absolute bottom-full right-0 mb-2 w-72 rounded-lg shadow-2xl border z-50
+              ${isDarkMode
+                                    ? 'bg-gray-800 border-gray-600'
+                                    : 'bg-white border-gray-200'
+                                }
+            `}
+                        >
+                            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
+                                <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100">
+                                    Choose AI Model
+                                </h3>
+                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                    Select the AI that best fits your needs.
+                                </p>
+                            </div>
+
+                            <div className="p-2">
+                                {availableModels.map((model) => (
+                                    <button
+                                        key={model.key}
+                                        onClick={() => handleModelChange(model.key)}
+                                        className={`
+                    w-full text-left p-3 rounded-md transition-colors duration-200 mb-1 last:mb-0
+                    ${currentModel === model.key
+                                                ? 'bg-purple-100 dark:bg-purple-900/40 border border-purple-200 dark:border-purple-700'
+                                                : 'hover:bg-gray-100 dark:hover:bg-gray-700'
+                                            }
+                  `}
+                                    >
+                                        <div className="flex items-start gap-3">
+                                            <div className="flex-shrink-0 mt-1">
+                                                {model.type === 'conversational' ? (
+                                                    <Sparkles size={16} className="text-purple-500" />
+                                                ) : (
+                                                    <BrainCircuit size={16} className="text-blue-500" />
+                                                )}
+                                            </div>
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-medium text-sm text-gray-900 dark:text-gray-100">
+                                                        {model.name}
+                                                    </span>
+                                                    {currentModel === model.key && (
+                                                        <span className="text-xs px-2 py-0.5 bg-purple-600 text-white rounded-full font-semibold">
+                                                            Active
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 leading-normal">
+                                                    {model.description}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </button>
+                                ))}
+                            </div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
+        );
+    };
+
+    // Add this useEffect to close the dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (modelSelectorOpen && !event.target.closest('.model-selector-container')) {
+                setModelSelectorOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [modelSelectorOpen]);
+
+
 
     return (
         <div className={`flex h-screen transition-colors duration-300 font-geist ${isDarkMode
@@ -916,6 +1068,13 @@ const ChatRoom = () => {
             }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
 
             {/* ✅ ChatGPT-style Fixed Sidebar */}
+            <button
+                className={`fixed top-6 left-4 z-[100] rounded-full text-white md:hidden`}
+                onClick={() => setMobileSidebarOpen(true)}
+                aria-label="Open sidebar"
+            >
+                <PanelLeftOpen size={20} />
+            </button>
             <Sidebar
                 rooms={rooms}
                 currentRoomId={roomId}
@@ -928,6 +1087,8 @@ const ChatRoom = () => {
                 onToggleCollapse={toggleSidebar}
                 isDarkMode={isDarkMode}
                 sidebarRoomsLoading={sidebarRoomsLoading}
+                isMobileOpen={mobileSidebarOpen}
+                onCloseMobile={() => setMobileSidebarOpen(false)}
             />
 
             {/* ✅ Main Chat Area with proper overflow */}
@@ -937,7 +1098,7 @@ const ChatRoom = () => {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.4 }}
-                    className="top-1 sm:top-2 z-50 sticky flex-shrink-0 bg-white dark:bg-[#0a0a0a]/80 shadow-sm backdrop-blur-sm mx-auto border border-gray-600 border-dashed min-w-[70%] lg:min-w-[50%] transition-colors"
+                    className="lowercase top-1 sm:top-2 z-50 sticky flex-shrink-0 bg-white dark:bg-[#0a0a0a]/80 shadow-sm backdrop-blur-sm mx-auto border border-gray-600 border-dashed min-w-[70%] lg:min-w-[50%] transition-colors"
                 >
                     <div className="flex justify-between items-center px-2 sm:px-6 py-2">
                         <div className="flex items-center space-x-4 min-w-0">
@@ -962,9 +1123,17 @@ const ChatRoom = () => {
                                         )
                                     )}
                                     {aiMode && (
-                                        <span className="flex items-center space-x-1 text-green-600 dark:text-green-400">
-                                            <Bot size={14} />
-                                            <span>AI Active</span>
+                                        <span className="capitalize flex items-center space-x-1 text-purple-600 dark:text-purple-400">
+                                            {currentModel === 'llama-4-scout' ? 
+                                            <>
+                                            <Sparkles size={14} />
+                                            <span>Spark</span>
+                                            </>
+                                        :
+                                        <>
+                                         <BrainCircuit size={14} className='text-blue-500'/>
+                                                    <span className='text-blue-500'>Titan</span>
+                                            </>}
                                         </span>
                                     )}
                                 </div>
@@ -1065,14 +1234,93 @@ const ChatRoom = () => {
                             {streamingMessage && (
                                 <div className="flex gap-3 mb-4">
                                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
-                                        <MessageCircleDashed size={16}/>
+                                        <MessageCircleDashed size={16} />
                                     </div>
                                     <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
                                         <div className="text-xs font-semibold mb-1 text-purple-600 dark:text-purple-400">
                                             collab
                                         </div>
                                         <div className="break-words text-sm">
-                                            <ReactMarkdown components={markdownComponents}>
+                                            <ReactMarkdown components=
+                                                {{
+                                                    ...markdownComponents,
+                                                    p: ({ children }) => (
+                                                        <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
+                                                            {children}
+                                                        </p>
+                                                    ),
+                                                    ul: ({ children }) => (
+                                                        <ul className="mb-4 ml-6 space-y-2 list-disc text-gray-800 dark:text-gray-200">
+                                                            {children}
+                                                        </ul>
+                                                    ),
+                                                    ol: ({ children }) => (
+                                                        <ol className="mb-4 ml-6 space-y-2 list-decimal text-gray-800 dark:text-gray-200">
+                                                            {children}
+                                                        </ol>
+                                                    ),
+                                                    li: ({ children }) => (
+                                                        <li className="leading-relaxed text-gray-800 dark:text-gray-200">
+                                                            {children}
+                                                        </li>
+                                                    ),
+                                                    h1: ({ children }) => (
+                                                        <h1 className="text-xl font-bold mb-4 mt-6 first:mt-0 text-purple-700 dark:text-purple-300 border-b border-purple-200 dark:border-purple-600 pb-2">
+                                                            {children}
+                                                        </h1>
+                                                    ),
+                                                    h2: ({ children }) => (
+                                                        <h2 className="text-lg font-semibold mb-3 mt-5 first:mt-0 text-purple-700 dark:text-purple-300">
+                                                            {children}
+                                                        </h2>
+                                                    ),
+                                                    h3: ({ children }) => (
+                                                        <h3 className="text-base font-semibold mb-2 mt-4 first:mt-0 text-purple-700 dark:text-purple-300">
+                                                            {children}
+                                                        </h3>
+                                                    ),
+                                                    strong: ({ children }) => (
+                                                        <strong className="font-semibold text-purple-800 dark:text-purple-200">
+                                                            {children}
+                                                        </strong>
+                                                    ),
+                                                    em: ({ children }) => (
+                                                        <em className="italic text-purple-700 dark:text-purple-300">
+                                                            {children}
+                                                        </em>
+                                                    ),
+                                                    blockquote: ({ children }) => (
+                                                        <blockquote className="border-l-4 border-purple-300 dark:border-purple-600 pl-4 my-4 italic text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 py-3 rounded-r">
+                                                            {children}
+                                                        </blockquote>
+                                                    ),
+                                                    hr: () => (
+                                                        <hr className="my-6 border-purple-200 dark:border-purple-700" />
+                                                    ),
+                                                    table: ({ children }) => (
+                                                        <div className="overflow-x-auto my-4">
+                                                            <table className="min-w-full divide-y divide-purple-200 dark:divide-purple-700 border border-purple-200 dark:border-purple-700 rounded-lg">
+                                                                {children}
+                                                            </table>
+                                                        </div>
+                                                    ),
+                                                    thead: ({ children }) => (
+                                                        <thead className="bg-purple-50 dark:bg-purple-900/30">
+                                                            {children}
+                                                        </thead>
+                                                    ),
+                                                    th: ({ children }) => (
+                                                        <th className="px-4 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">
+                                                            {children}
+                                                        </th>
+                                                    ),
+                                                    td: ({ children }) => (
+                                                        <td className="px-4 py-2 text-sm text-gray-800 dark:text-gray-200 border-t border-purple-200 dark:border-purple-700">
+                                                            {children}
+                                                        </td>
+                                                    )
+                                                }}
+                                            >
                                                 {streamingMessage.content}
                                             </ReactMarkdown>
                                         </div>
@@ -1087,7 +1335,7 @@ const ChatRoom = () => {
 
                 {/* ✅ Input area with consistent spacing */}
                 {/* Enhanced Input Section with Integrated Reply */}
-                <div className="px-4 pb-2 pt-2">
+                <div className="px-4 pb-3 pt-2">
                     <div className="max-w-4xl mx-auto">
                         <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
 
@@ -1118,10 +1366,9 @@ const ChatRoom = () => {
                             )}
 
                             {/* Input Field Container */}
-                            <div className="flex items-end gap-3 py-2 px-4">
-
-                                {/* Main Input Field */}
-                                <div className="flex-1 relative">
+                            <div className="w-full flex flex-col">
+                                {/* Textarea Wrapper for styling */}
+                                <div className="relative w-full rounded-xl transition-all duration-200 ">
                                     <textarea
                                         ref={textareaRef}
                                         value={input}
@@ -1132,40 +1379,33 @@ const ChatRoom = () => {
                                                 sendMessage(e);
                                             }
                                         }}
-                                        placeholder={replyTo ? "Type your reply..." : "Type a message..."}
+                                        placeholder={"Type a message..."}
                                         rows={1}
-                                        className="w-full pt-3 bg-transparent border-none outline-none resize-none text-gray-800 dark:text-gray-200 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-32 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 dark:scrollbar-thumb-gray-600"
+                                        className="w-full bg-transparent pl-4 pt-3  pr-4 resize-none border-none outline-none text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-48 overflow-y-auto scrollbar-thin"
+                                        style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}
                                         disabled={!socket || connectionStatus !== 'Connected'}
-                                        style={{
-                                            minHeight: '48px',
-                                            fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif'
-                                        }}
                                     />
                                 </div>
 
-                                {/* Action Buttons */}
-                                <div className="flex items-center gap-2 py-2">
+                                {/* Bottom Controls Area */}
+                                <div className="flex items-center justify-between pl-4 pr-2 pb-2 pt-1">
+                                    {/* Left Controls: Model Selector & Collab Toggle */}
+                                    <div className="flex items-center gap-2">
+                                        <ModelSelector />
 
-                                    {/* Attachment Button */}
-                                    <button
-                                    onClick={() => alert('File attachment feature coming soon!')}
-                                        className="p-2.5 hidden sm:block text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
-                                        title="Attach file"
-                                    >
-                                        <Paperclip size={18} />
-                                    </button>
-
-                                    <div className="flex items-center pr-2">
-                                        <ToggleSwitch
-                                            isOn={aiMode}
-                                            onToggle={toggleAiMode}
-                                            disabled={roomCreating}
-                                            label="collab"
-                                            size="sm"
-                                        />
+                                        <div className="flex items-center gap-2">
+                                            <ToggleSwitch
+                                                isOn={aiMode}
+                                                onToggle={toggleAiMode}
+                                                disabled={roomCreating}
+                                                label="collab"
+                                                size="sm"
+                                                model={currentModel}
+                                            />
+                                        </div>
                                     </div>
 
-                                    {/* Send Button */}
+
                                     <button
                                         onClick={sendMessage}
                                         disabled={!input.trim() || !socket || connectionStatus !== 'Connected'}

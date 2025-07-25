@@ -1,13 +1,22 @@
-import { Bot, Share, MessageCircleDashed } from 'lucide-react';
+import { Sparkles, Share, MessageCircleDashed } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { memo } from 'react';
 
-const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) => {
+const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour >= 5 && hour < 12) return "Good morning";
+    if (hour >= 12 && hour < 17) return "Good afternoon";
+    if (hour >= 17 && hour < 21) return "Good evening";
+    return "What's on your mind";
+};
+
+const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) => {
     return (
         <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: "easeOut" }}
-            className="flex flex-1 justify-center items-center p-4 md:p-8 overflow-y-auto scrollbar-thin"
+            className="lowercase flex flex-1 justify-center items-center p-4 md:p-8 overflow-y-auto scrollbar-thin"
         >
             <div className="mx-auto w-full max-w-2xl text-center">
                 <motion.div
@@ -24,12 +33,12 @@ const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) =>
 
                     <h1 className={`text-2xl md:text-3xl font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'
                         }`}>
-                        Welcome back, {user?.username}! 👋
+                        {getGreeting()}, {user?.username?.split(' ')[0]}! 
                     </h1>
 
                     <p className={`text-base md:text-lg ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
                         }`}>
-                        Start chatting with your friends or enable AI mode to chat with collab
+                        Start chatting with your friends or enable {<span className='uppercase'>AI</span>} mode to chat with collab
                     </p>
                 </motion.div>
 
@@ -58,7 +67,7 @@ const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) =>
                         </h3>
                         <p className={`text-xs md:text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
                             }`}>
-                            Click to create and share your room link with friends for collaboration.
+                            Click to share your room link with friends for collaboration.
                         </p>
                     </div>
 
@@ -75,7 +84,7 @@ const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) =>
                             ? isDarkMode ? 'bg-green-900/40' : 'bg-green-100'
                             : isDarkMode ? 'bg-green-900/20' : 'bg-green-50'
                             }`}>
-                            <Bot size={20} className={`${aiMode
+                            <Sparkles size={20} className={`${aiMode
                                 ? isDarkMode ? 'text-green-300' : 'text-green-700'
                                 : isDarkMode ? 'text-green-400' : 'text-green-600'
                                 }`} />
@@ -90,10 +99,8 @@ const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) =>
                             ? isDarkMode ? 'text-green-400' : 'text-green-700'
                             : isDarkMode ? 'text-gray-400' : 'text-gray-600'
                             }`}>
-                            {aiMode
-                                ? 'AI Mode is active! Room will be created when you send a message.'
-                                : 'Ask collab, our AI assistant, for intelligent responses.'
-                            }
+
+                            Choose between {<span className='capitalize'>Spark</span>} and {<span className='capitalize'>Titan</span>} for intelligent responses.
                         </p>
                     </div>
                 </motion.div>
@@ -101,6 +108,6 @@ const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) =>
             </div>
         </motion.div>
     );
-};
+});
 
 export default WelcomeScreen;

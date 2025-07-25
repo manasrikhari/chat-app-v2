@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
+import { memo } from 'react';
 
-const ToggleSwitch = ({ isOn, onToggle, disabled = false, label, size = 'md' }) => {
+const ToggleSwitch = memo(({ isOn, onToggle, disabled = false, label, size = 'md', model }) => {
     const sizeClasses = {
         sm: {
             container: 'w-10 h-5',
@@ -27,8 +28,8 @@ const ToggleSwitch = ({ isOn, onToggle, disabled = false, label, size = 'md' }) 
                 whileTap={{ scale: 0.95 }}
                 onClick={onToggle}
                 disabled={disabled}
-                className={`relative inline-flex items-center ${currentSize.container} rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed ${isOn
-                    ? 'bg-green-600 dark:bg-green-500'
+                className={`relative inline-flex items-center ${currentSize.container} rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${model === "llama-4-scout" ? "focus:ring-purple-500" : "focus:ring-blue-500"} disabled:opacity-50 disabled:cursor-not-allowed ${isOn
+                    ? `${model === "llama-4-scout" ? "bg-purple-600 dark:bg-purple-500" : "bg-blue-600 dark:bg-blue-600"}`
                     : 'bg-gray-300 dark:bg-gray-600'
                     }`}
                 title={`${isOn ? 'off' : 'on'}`}
@@ -42,7 +43,7 @@ const ToggleSwitch = ({ isOn, onToggle, disabled = false, label, size = 'md' }) 
             </motion.button>
             {label && (
                 <span className={`hidden select-none sm:block text-sm font-medium transition-colors duration-200 ${isOn
-                    ? 'text-green-600 dark:text-green-400'
+                    ? `${model === "llama-4-scout" ? "text-purple-600 dark:text-purple-400" : "text-blue-600 dark:text-blue-500"}`
                     : 'text-gray-600 dark:text-gray-300'
                     }`}>
                     {label}
@@ -50,6 +51,6 @@ const ToggleSwitch = ({ isOn, onToggle, disabled = false, label, size = 'md' }) 
             )}
         </div>
     );
-};
+});
 
 export default ToggleSwitch;
