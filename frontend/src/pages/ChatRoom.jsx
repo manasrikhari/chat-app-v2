@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback, memo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,6 +19,9 @@ import {
     Menu,
     ChevronRight,
     PanelLeftOpen,
+    ChartNoAxesGantt,
+    MessageCircleQuestion,
+    Lightbulb,
 } from 'lucide-react';
 import CodeBlock from '../components/ChatRoom/CodeBlock';
 import WelcomeScreen from '../components/ChatRoom/WelcomeScreen';
@@ -28,7 +31,9 @@ import MessageBubble from '../components/ChatRoom/MessageBubble';
 import ToggleSwitch from '../components/ChatRoom/ToggleSwitch';
 import LoadingAnimation from '../components/ChatRoom/LoadingAnimation';
 import TypingIndicator from '../components/ChatRoom/TypingIndicator';
+import ChatNotFound from '../components/ChatRoom/ChatNotFound';
 import { useTheme } from '../context/ThemeContext';
+import FeatureModal from '../components/ChatRoom/FeatureModal';
 
 
 // ✅ Add Geist font
@@ -83,12 +88,27 @@ const ChatRoom = () => {
     const [currentModel, setCurrentModel] = useState('llama-4-scout'); // Default to llama-4
     const [modelSelectorOpen, setModelSelectorOpen] = useState(false);
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+    const [roomError, setRoomError] = useState(null); // ✅ Add new state for room errors
+    const [showFeatures, setShowFeatures] = useState(false);
 
     const { isDarkMode, toggleTheme } = useTheme();
     // const [isDarkMode, setIsDarkMode] = useState(false);
     // const toggleTheme = useCallback(() => {
     //     setIsDarkMode(prev => !prev);
     // }, []);
+
+
+    useEffect(() => {
+        const tourSeen = localStorage.getItem('hasSeenCollabTour');
+        if (!tourSeen) {
+            // Delay slightly to ensure all UI elements are rendered
+            const timer = setTimeout(() => {
+                startTour();
+            }, 1000); // 1-second delay
+            return () => clearTimeout(timer);
+        }
+    }, [startTour]);
+
 
     useEffect(() => {
         const textarea = textareaRef.current;
@@ -208,6 +228,7 @@ const ChatRoom = () => {
         setStreamingMessage(null);
         setErrorMessage('');
         setRoomInfo(null);
+        setReplyTo(null);
 
         // ✅ Add minimum loading duration to prevent flash
         const startTime = Date.now();
@@ -258,6 +279,14 @@ const ChatRoom = () => {
         socket.emit('set-model-preference', { modelKey });
         setModelSelectorOpen(false);
     }, [socket, currentModel]);
+
+    const handleReply = useCallback((message) => {
+        // 1. Set the message to be replied to
+        setReplyTo(message);
+
+        // 2. Immediately focus the textarea
+        textareaRef.current?.focus();
+    }, []);
 
     const getCurrentModelInfo = useCallback(() => {
         return availableModels.find(model => model.key === currentModel) || {
@@ -434,7 +463,7 @@ const ChatRoom = () => {
                 setCurrentModel(data.modelKey);
                 const modelInfo = availableModels.find(m => m.key === data.modelKey);
                 setToast({
-                    message: `Switched to ${modelInfo?.name || data.modelKey}`,
+                    message: `Switched to ${modelInfo?.name}`,
                     isVisible: true
                 });
             }
@@ -457,7 +486,7 @@ const ChatRoom = () => {
 
         newSocket.on('disconnect', (reason) => {
             console.log('❌ Socket disconnected:', reason);
-            setConnectionStatus('Disconnected');
+            setConnectionStatus('Connecting');
             resolveLoading(); // ✅ Stop loading on disconnect
         });
 
@@ -520,12 +549,14 @@ const ChatRoom = () => {
 
             if (error.code === 'ROOM_NOT_FOUND') {
                 setConnectionStatus('Room Not Found');
-                setErrorMessage('Room not found. Redirecting to home...');
-                setTimeout(() => {
-                    navigate('/chat', {
-                        state: { error: 'Room not found. Please create a new room or check the room ID.' }
-                    });
-                }, 2000);
+                // ✅ Set state instead of navigating away
+                setRoomError('ROOM_NOT_FOUND');
+                // setErrorMessage('Room not found. Redirecting to home...');
+                // setTimeout(() => {
+                //     navigate('/chat', {
+                //         state: { error: 'Room not found. Please create a new room or check the room ID.' }
+                //     });
+                // }, 2000);
             } else if (error.code === 'ACCESS_DENIED') {
                 setConnectionStatus('Access Denied');
                 setErrorMessage('Access denied to this room.');
@@ -564,7 +595,7 @@ const ChatRoom = () => {
                     setMessages(currentMessages =>
                         currentMessages.filter(msg => msg.id !== systemMessage.id)
                     );
-                }, 2000);
+                }, 3000);
 
                 return [...prev, systemMessage];
             });
@@ -795,7 +826,7 @@ const ChatRoom = () => {
     }, [roomId]);
 
     // ✅ Update the welcome screen to show virtual room status
-    const showWelcomeScreen = messages.length === 0 && !streamingMessage;
+    const showWelcomeScreen = messages.length === 0 && !streamingMessage && !roomError;
 
     const sendMessage = useCallback(async (e) => {
         e.preventDefault();
@@ -946,13 +977,14 @@ const ChatRoom = () => {
 
     // In ChatRoom.jsx, add this component definition before the return statement
 
-    const ModelSelector = () => {
+    const ModelSelector = memo(() => {
         const currentModelInfo = getCurrentModelInfo();
 
         return (
             <div className="relative model-selector-container"> {/* Added class for outside click detection */}
                 {/* Model Toggle Button */}
                 <button
+                    data-tour-id="model-selector"
                     onClick={() => setModelSelectorOpen(!modelSelectorOpen)}
                     className={`
           p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2
@@ -964,13 +996,10 @@ const ChatRoom = () => {
                     title={`Current model: ${currentModelInfo.name}`}
                 >
                     {currentModelInfo.type === 'conversational' ? (
-                        <Sparkles size={20} className="text-purple-500" />
+                        <Sparkles size={20} className="text-green-500" />
                     ) : (
                         <BrainCircuit size={20} className="text-blue-500" />
                     )}
-                    {/* <span className="text-xs font-medium hidden sm:block">
-                        {currentModelInfo.key === 'llama-4-scout' ? 'Scout' : 'Llama 3.3'}
-                    </span> */}
                 </button>
 
                 {/* Model Dropdown Menu */}
@@ -981,32 +1010,24 @@ const ChatRoom = () => {
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
                             transition={{ duration: 0.15, ease: "easeOut" }}
-                            className={`
-              absolute bottom-full right-0 mb-2 w-72 rounded-lg shadow-2xl border z-50
+                            className={`absolute bottom-full left-0 mb-2 w-80 shadow-2xl border z-50
               ${isDarkMode
                                     ? 'bg-gray-800 border-gray-600'
                                     : 'bg-white border-gray-200'
                                 }
             `}
                         >
-                            <div className="p-4 border-b border-gray-200 dark:border-gray-700">
-                                <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100">
-                                    Choose AI Model
-                                </h3>
-                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                    Select the AI that best fits your needs.
-                                </p>
-                            </div>
 
-                            <div className="p-2">
+
+                            <div className="p-1">
                                 {availableModels.map((model) => (
                                     <button
                                         key={model.key}
                                         onClick={() => handleModelChange(model.key)}
                                         className={`
-                    w-full text-left p-3 rounded-md transition-colors duration-200 mb-1 last:mb-0
+                    lowercase w-full text-left p-2 transition-colors duration-200 mb-1 last:mb-0
                     ${currentModel === model.key
-                                                ? 'bg-purple-100 dark:bg-purple-900/40 border border-purple-200 dark:border-purple-700'
+                                                ? ` ${currentModel === "llama-4-scout" ? "bg-green-100 dark:bg-green-900/40 border border-green-200 dark:border-green-700" : "bg-blue-100 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-700"} text-white font-semibold`
                                                 : 'hover:bg-gray-100 dark:hover:bg-gray-700'
                                             }
                   `}
@@ -1014,18 +1035,18 @@ const ChatRoom = () => {
                                         <div className="flex items-start gap-3">
                                             <div className="flex-shrink-0 mt-1">
                                                 {model.type === 'conversational' ? (
-                                                    <Sparkles size={16} className="text-purple-500" />
+                                                    <Sparkles size={16} className="text-green-500" />
                                                 ) : (
                                                     <BrainCircuit size={16} className="text-blue-500" />
                                                 )}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <div className="flex items-center gap-2">
-                                                    <span className="font-medium text-sm text-gray-900 dark:text-gray-100">
+                                                    <span className="capitalize font-medium text-sm text-gray-900 dark:text-gray-100">
                                                         {model.name}
                                                     </span>
                                                     {currentModel === model.key && (
-                                                        <span className="text-xs px-2 py-0.5 bg-purple-600 text-white rounded-full font-semibold">
+                                                        <span className={`capitalize text-xs px-2 py-0.5 ${currentModel === "llama-4-scout" ? "bg-green-600" : "bg-blue-600"} text-white rounded-full font-semibold`}>
                                                             Active
                                                         </span>
                                                     )}
@@ -1043,7 +1064,7 @@ const ChatRoom = () => {
                 </AnimatePresence>
             </div>
         );
-    };
+    });
 
     // Add this useEffect to close the dropdown when clicking outside
     useEffect(() => {
@@ -1059,9 +1080,9 @@ const ChatRoom = () => {
         };
     }, [modelSelectorOpen]);
 
-
-
     return (
+
+
         <div className={`flex h-screen transition-colors duration-300 font-geist ${isDarkMode
             ? 'dark bg-[#0a0a0a]/80 '
             : 'bg-gray-50'
@@ -1069,11 +1090,11 @@ const ChatRoom = () => {
 
             {/* ✅ ChatGPT-style Fixed Sidebar */}
             <button
-                className={`fixed top-6 left-4 z-[100] rounded-full text-white md:hidden`}
+                className={`fixed text-black top-6 ${aiMode ? "left-2" : "left-4"}  z-[100] rounded-full dark:text-white md:hidden`}
                 onClick={() => setMobileSidebarOpen(true)}
                 aria-label="Open sidebar"
             >
-                <PanelLeftOpen size={20} />
+                <ChartNoAxesGantt size={20} />
             </button>
             <Sidebar
                 rooms={rooms}
@@ -1092,80 +1113,98 @@ const ChatRoom = () => {
             />
 
             {/* ✅ Main Chat Area with proper overflow */}
-            <div className="flex flex-col flex-1 min-w-0">
+
+            <div className={`flex flex-col flex-1 min-w-0 ${mobileSidebarOpen ? "opacity-10" : ""}`}>
+
                 {/* ✅ Header with consistent padding */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.4 }}
-                    className="lowercase top-1 sm:top-2 z-50 sticky flex-shrink-0 bg-white dark:bg-[#0a0a0a]/80 shadow-sm backdrop-blur-sm mx-auto border border-gray-600 border-dashed min-w-[70%] lg:min-w-[50%] transition-colors"
-                >
-                    <div className="flex justify-between items-center px-2 sm:px-6 py-2">
-                        <div className="flex items-center space-x-4 min-w-0">
-                            <div className="min-w-0">
-                                <h1 className="font-semibold text-gray-900 dark:text-white text-lg truncate">
-                                    {isVirtualRoom ? 'New Chat' : (roomInfo?.name || `Room ${actualRoomId}`)}
-                                </h1>
-                                <div className="flex items-center space-x-4 mt-1 text-gray-500 dark:text-gray-400 text-sm">
-                                    <span className="flex items-center space-x-1">
-                                        <div className={`w-2 h-2 rounded-full ${connectionStatus === 'Connected' ? 'bg-green-500' : 'bg-red-500'
-                                            }`}></div>
-                                        <span>{connectionStatus}</span>
-                                    </span>
-                                    {isVirtualRoom ? (
-                                        false
-                                    ) : (
-                                        roomInfo?.memberCount !== undefined && (
-                                            <span className="flex items-center space-x-1">
-                                                <Users size={14} />
-                                                <span>{roomInfo.memberCount} member{roomInfo.memberCount !== 1 ? 's' : ''}</span>
-                                            </span>
-                                        )
-                                    )}
-                                    {aiMode && (
-                                        <span className="capitalize flex items-center space-x-1 text-purple-600 dark:text-purple-400">
-                                            {currentModel === 'llama-4-scout' ? 
-                                            <>
-                                            <Sparkles size={14} />
-                                            <span>Spark</span>
-                                            </>
-                                        :
-                                        <>
-                                         <BrainCircuit size={14} className='text-blue-500'/>
-                                                    <span className='text-blue-500'>Titan</span>
-                                            </>}
+                {!isRoomLoading && !errorMessage && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.4 }}
+                        className="lowercase top-1 sm:top-2 z-50 sticky flex-shrink-0 bg-white dark:bg-[#0a0a0a]/80 shadow-sm backdrop-blur-sm mx-auto border border-gray-600 border-dashed min-w-[70%] lg:min-w-[50%] transition-colors"
+                    >
+                        <div className="flex justify-between items-center px-2 sm:px-6 py-2">
+                            <div className="flex items-center space-x-4 min-w-0">
+                                <div className="min-w-0">
+                                    <h1 className="font-semibold text-gray-900 dark:text-white text-lg truncate">
+                                        {isVirtualRoom ? 'New Chat' : (roomInfo?.name || `Room ${actualRoomId}`)}
+                                    </h1>
+                                    <div className="flex items-center space-x-4 mt-1 text-gray-500 dark:text-gray-400 text-sm">
+                                        <span className="flex items-center space-x-1">
+                                            <div className={`w-2 h-2 rounded-full ${connectionStatus === 'Connected'
+                                                ? 'bg-green-500'
+                                                : connectionStatus === 'Connecting'
+                                                    ? 'bg-yellow-500'
+                                                    : 'bg-red-500'
+                                                }`}></div>
+                                            <span>{connectionStatus}</span>
                                         </span>
-                                    )}
+                                        {isVirtualRoom ? (
+                                            false
+                                        ) : (
+                                            roomInfo?.memberCount !== undefined && (
+                                                <span className="flex items-center space-x-1">
+                                                    <Users size={14} />
+                                                    <span>{roomInfo.memberCount} member{roomInfo.memberCount !== 1 ? 's' : ''}</span>
+                                                </span>
+                                            )
+                                        )}
+                                        {aiMode && (
+                                            <span className="capitalize flex items-center space-x-1 text-green-600 dark:text-green-400">
+                                                {currentModel === 'llama-4-scout' ?
+                                                    <>
+                                                        <Sparkles size={14} />
+                                                        <span>Spark</span>
+                                                    </>
+                                                    :
+                                                    <>
+                                                        <BrainCircuit size={14} className='text-blue-500' />
+                                                        <span className='text-blue-500'>Titan</span>
+                                                    </>}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        <div className="flex flex-shrink-0 items-center space-x-3 select-none">
-                            {/* ✅ Share chat button */}
-                            <button
-                                onClick={handleShareChat}
-                                className="flex items-center space-x-2 bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black p-[9px] md:px-3 md:py-1.5 font-medium text-sm transition-colors"
-                            >
-                                <Share size={14} />
-                                <span className="hidden lg:inline">Share</span>
-                            </button>
+                            <div className="flex flex-shrink-0 items-center space-x-3 select-none">
+                                {/* ✅ Share chat button */}
+                                <button
+                                    data-tour-id="share-button"
+                                    onClick={handleShareChat}
+                                    className="flex items-center space-x-2 bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black p-[9px] md:px-3 md:py-1.5 font-medium text-sm transition-colors"
+                                >
+                                    <Share size={14} />
+                                    <span className="hidden lg:inline">Share</span>
+                                </button>
 
-                            {/* ✅ Theme toggle */}
+                                {/* ✅ Theme toggle */}
 
-                            <button
+                                {/* <button
                                 onClick={toggleTheme}
                                 className="md:hidden bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 p-2 text-white dark:text-black transition-colors duration-200"
                             >
                                 {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
-                            </button>
+                            </button> */}
 
 
+                            </div>
                         </div>
-                    </div>
-                </motion.div>
-                <div className='hidden top-2 md:top-6 right-2 md:right-4 z-50 sm:fixed md:flex items-center space-x-2'>
+                    </motion.div>)}
+
+                {/* ✅ Error message */}
+                <AnimatePresence>
+                    {errorMessage && (
+                        <ChatNotFound />
+                    )}
+                </AnimatePresence>
+
+
+                <div className={`fixed top-6 ${aiMode ? "right-2 sm:right-4" : "right-4"} md:top-6 md:right-4 z-50 flex items-center space-x-2`}>
                     {/* ✅ Theme toggle */}
                     <button
+                        data-tour-id="theme-toggle"
                         onClick={toggleTheme}
                         className={`p-1 sm:p-2 transition-colors ${isDarkMode
                             ? 'hover:bg-white hover:text-black text-gray-100'
@@ -1176,20 +1215,7 @@ const ChatRoom = () => {
                     </button>
                 </div>
 
-                {/* ✅ Error message */}
-                <AnimatePresence>
-                    {errorMessage && (
-                        <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.3 }}
-                            className="flex-shrink-0 bg-red-50 dark:bg-red-900/20 px-6 py-3 border-red-500 border-l-4 text-red-700 dark:text-red-200"
-                        >
-                            {errorMessage}
-                        </motion.div>
-                    )}
-                </AnimatePresence>
+
 
                 {/* ✅ Messages area, Loading, or Welcome screen */}
                 {isRoomLoading ? (
@@ -1198,237 +1224,257 @@ const ChatRoom = () => {
                         mainText={"Loading conversation..."}
                         subText={"Getting your messages ready"} />
 
-                ) : sortedMessages.length === 0 && !streamingMessage ? (
-                    // Show welcome screen when no messages and not loading
-                    <WelcomeScreen
-                        user={user}
-                        isDarkMode={isDarkMode}
-                        onToggleAI={toggleAiMode}
-                        aiMode={aiMode}
-                        onShareChat={handleShareChat}
-                    />
                 ) : (
-                    // Show messages when there are conversations
-                    <div className="flex-1 overflow-y-auto scrollbar-thin">
-                        <div className="mx-auto px-2 sm:px-6 pt-4 max-w-4xl">
-                            {/* Messages */}
-                            {sortedMessages.map((msg, index) => (
-                                <MessageBubble
-                                    key={msg.id || `msg-${index}`}
-                                    msg={msg}
-                                    user={user}
-                                    isDarkMode={isDarkMode}
-                                    markdownComponents={markdownComponents}
-                                    formatTimestamp={formatTimestamp}
-                                    onShare={handleShareMessage}
-                                    onReply={setReplyTo}
-                                />
-                            ))}
-                            {/* Typing indicators */}
-                            <TypingIndicator
-                                users={typingUsers}
+                    <>
+                        {showWelcomeScreen ? (
+                            <WelcomeScreen
+                                user={user}
                                 isDarkMode={isDarkMode}
-                                aiTyping={aiTyping}
+                                onToggleAI={toggleAiMode}
+                                aiMode={aiMode}
+                                onShareChat={handleShareChat}
                             />
-                            {/* Streaming message */}
-                            {streamingMessage && (
-                                <div className="flex gap-3 mb-4">
-                                    <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
-                                        <MessageCircleDashed size={16} />
-                                    </div>
-                                    <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
-                                        <div className="text-xs font-semibold mb-1 text-purple-600 dark:text-purple-400">
-                                            collab
+                        ) : (
+                            <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
+                                <div className="mx-auto px-2 sm:px-6 pt-4 max-w-4xl">
+                                    {/* Messages */}
+                                    {sortedMessages.map((msg, index) => (
+                                        <MessageBubble
+                                            key={msg.id || `msg-${index}`}
+                                            msg={msg}
+                                            user={user}
+                                            isDarkMode={isDarkMode}
+                                            markdownComponents={markdownComponents}
+                                            formatTimestamp={formatTimestamp}
+                                            onShare={handleShareMessage}
+                                            onReply={handleReply}
+                                        />
+                                    ))}
+                                    {/* Typing indicators */}
+                                    <TypingIndicator
+                                        users={typingUsers}
+                                        isDarkMode={isDarkMode}
+                                        aiTyping={aiTyping}
+                                    />
+                                    {/* Streaming message */}
+                                    {streamingMessage && (
+                                        <div className="flex gap-3 mb-4">
+                                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
+                                                <MessageCircleDashed size={16} />
+                                            </div>
+                                            <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
+                                                <div className="text-xs font-semibold mb-1 text-purple-600 dark:text-purple-400">
+                                                    collab
+                                                </div>
+                                                <div className="break-words text-sm">
+                                                    <ReactMarkdown components=
+                                                        {{
+                                                            ...markdownComponents,
+                                                            p: ({ children }) => (
+                                                                <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
+                                                                    {children}
+                                                                </p>
+                                                            ),
+                                                            ul: ({ children }) => (
+                                                                <ul className="mb-4 ml-6 space-y-2 list-disc text-gray-800 dark:text-gray-200">
+                                                                    {children}
+                                                                </ul>
+                                                            ),
+                                                            ol: ({ children }) => (
+                                                                <ol className="mb-4 ml-6 space-y-2 list-decimal text-gray-800 dark:text-gray-200">
+                                                                    {children}
+                                                                </ol>
+                                                            ),
+                                                            li: ({ children }) => (
+                                                                <li className="leading-relaxed text-gray-800 dark:text-gray-200">
+                                                                    {children}
+                                                                </li>
+                                                            ),
+                                                            h1: ({ children }) => (
+                                                                <h1 className="text-xl font-bold mb-4 mt-6 first:mt-0 text-purple-700 dark:text-purple-300 border-b border-purple-200 dark:border-purple-600 pb-2">
+                                                                    {children}
+                                                                </h1>
+                                                            ),
+                                                            h2: ({ children }) => (
+                                                                <h2 className="text-lg font-semibold mb-3 mt-5 first:mt-0 text-purple-700 dark:text-purple-300">
+                                                                    {children}
+                                                                </h2>
+                                                            ),
+                                                            h3: ({ children }) => (
+                                                                <h3 className="text-base font-semibold mb-2 mt-4 first:mt-0 text-purple-700 dark:text-purple-300">
+                                                                    {children}
+                                                                </h3>
+                                                            ),
+                                                            strong: ({ children }) => (
+                                                                <strong className="font-semibold text-purple-800 dark:text-purple-200">
+                                                                    {children}
+                                                                </strong>
+                                                            ),
+                                                            em: ({ children }) => (
+                                                                <em className="italic text-purple-700 dark:text-purple-300">
+                                                                    {children}
+                                                                </em>
+                                                            ),
+                                                            blockquote: ({ children }) => (
+                                                                <blockquote className="border-l-4 border-purple-300 dark:border-purple-600 pl-4 my-4 italic text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 py-3 rounded-r">
+                                                                    {children}
+                                                                </blockquote>
+                                                            ),
+                                                            hr: () => (
+                                                                <hr className="my-6 border-purple-200 dark:border-purple-700" />
+                                                            ),
+                                                            table: ({ children }) => (
+                                                                <div className="overflow-x-auto my-4">
+                                                                    <table className="min-w-full divide-y divide-purple-200 dark:divide-purple-700 border border-purple-200 dark:border-purple-700 rounded-lg">
+                                                                        {children}
+                                                                    </table>
+                                                                </div>
+                                                            ),
+                                                            thead: ({ children }) => (
+                                                                <thead className="bg-purple-50 dark:bg-purple-900/30">
+                                                                    {children}
+                                                                </thead>
+                                                            ),
+                                                            th: ({ children }) => (
+                                                                <th className="px-4 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">
+                                                                    {children}
+                                                                </th>
+                                                            ),
+                                                            td: ({ children }) => (
+                                                                <td className="px-4 py-2 text-sm text-gray-800 dark:text-gray-200 border-t border-purple-200 dark:border-purple-700">
+                                                                    {children}
+                                                                </td>
+                                                            )
+                                                        }}
+                                                    >
+                                                        {streamingMessage.content}
+                                                    </ReactMarkdown>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className="break-words text-sm">
-                                            <ReactMarkdown components=
-                                                {{
-                                                    ...markdownComponents,
-                                                    p: ({ children }) => (
-                                                        <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
-                                                            {children}
-                                                        </p>
-                                                    ),
-                                                    ul: ({ children }) => (
-                                                        <ul className="mb-4 ml-6 space-y-2 list-disc text-gray-800 dark:text-gray-200">
-                                                            {children}
-                                                        </ul>
-                                                    ),
-                                                    ol: ({ children }) => (
-                                                        <ol className="mb-4 ml-6 space-y-2 list-decimal text-gray-800 dark:text-gray-200">
-                                                            {children}
-                                                        </ol>
-                                                    ),
-                                                    li: ({ children }) => (
-                                                        <li className="leading-relaxed text-gray-800 dark:text-gray-200">
-                                                            {children}
-                                                        </li>
-                                                    ),
-                                                    h1: ({ children }) => (
-                                                        <h1 className="text-xl font-bold mb-4 mt-6 first:mt-0 text-purple-700 dark:text-purple-300 border-b border-purple-200 dark:border-purple-600 pb-2">
-                                                            {children}
-                                                        </h1>
-                                                    ),
-                                                    h2: ({ children }) => (
-                                                        <h2 className="text-lg font-semibold mb-3 mt-5 first:mt-0 text-purple-700 dark:text-purple-300">
-                                                            {children}
-                                                        </h2>
-                                                    ),
-                                                    h3: ({ children }) => (
-                                                        <h3 className="text-base font-semibold mb-2 mt-4 first:mt-0 text-purple-700 dark:text-purple-300">
-                                                            {children}
-                                                        </h3>
-                                                    ),
-                                                    strong: ({ children }) => (
-                                                        <strong className="font-semibold text-purple-800 dark:text-purple-200">
-                                                            {children}
-                                                        </strong>
-                                                    ),
-                                                    em: ({ children }) => (
-                                                        <em className="italic text-purple-700 dark:text-purple-300">
-                                                            {children}
-                                                        </em>
-                                                    ),
-                                                    blockquote: ({ children }) => (
-                                                        <blockquote className="border-l-4 border-purple-300 dark:border-purple-600 pl-4 my-4 italic text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 py-3 rounded-r">
-                                                            {children}
-                                                        </blockquote>
-                                                    ),
-                                                    hr: () => (
-                                                        <hr className="my-6 border-purple-200 dark:border-purple-700" />
-                                                    ),
-                                                    table: ({ children }) => (
-                                                        <div className="overflow-x-auto my-4">
-                                                            <table className="min-w-full divide-y divide-purple-200 dark:divide-purple-700 border border-purple-200 dark:border-purple-700 rounded-lg">
-                                                                {children}
-                                                            </table>
+                                    )}
+                                    <div ref={messagesEndRef} />
+                                </div>
+                            </div>
+                        )}
+
+
+                        {/* ✅ Input area with consistent spacing */}
+                        {/* Enhanced Input Section with Integrated Reply */}
+
+                        {!errorMessage && (
+                            <>
+
+                                <div className="px-4 pb-1 md:pb-3 pt-2">
+                                    <div className="max-w-4xl mx-auto">
+                                        <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
+
+                                            {/* Reply Snippet - Inside Input Container */}
+                                            {replyTo && (
+                                                <div className="p-2  border-b border-gray-200 dark:border-gray-700">
+                                                    <div className="flex items-start gap-3 rounded-xl p-3 border-l-4 bg-gray-100 dark:bg-gray-900/60  border-blue-300 dark:border-gray-500">
+                                                        <div className="flex-1 min-w-0">
+                                                            <div className="flex items-center justify-between mb-1">
+                                                                <span className="text-xs font-semibold  text-blue-500 dark:text-gray-400 tracking-wide">
+                                                                    {replyTo.userId === user?.id ? 'You' : (replyTo.isAI ? 'collab' : replyTo.user)}
+                                                                </span>
+                                                                <button
+                                                                    onClick={() => setReplyTo(null)}
+                                                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+                                                                >
+                                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                                    </svg>
+                                                                </button>
+                                                            </div>
+                                                            <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2 break-words">
+                                                                {replyTo.text.length > 150 ? `${replyTo.text.slice(0, 150)}...` : replyTo.text}
+                                                            </p>
                                                         </div>
-                                                    ),
-                                                    thead: ({ children }) => (
-                                                        <thead className="bg-purple-50 dark:bg-purple-900/30">
-                                                            {children}
-                                                        </thead>
-                                                    ),
-                                                    th: ({ children }) => (
-                                                        <th className="px-4 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">
-                                                            {children}
-                                                        </th>
-                                                    ),
-                                                    td: ({ children }) => (
-                                                        <td className="px-4 py-2 text-sm text-gray-800 dark:text-gray-200 border-t border-purple-200 dark:border-purple-700">
-                                                            {children}
-                                                        </td>
-                                                    )
-                                                }}
-                                            >
-                                                {streamingMessage.content}
-                                            </ReactMarkdown>
+                                                    </div>
+                                                </div>
+                                            )}
+
+                                            {/* Input Field Container */}
+                                            <div className="w-full flex flex-col">
+                                                {/* Textarea Wrapper for styling */}
+                                                <div className="relative w-full rounded-xl transition-all duration-200 ">
+                                                    <textarea
+                                                        data-tour-id="chat-input-area"
+                                                        ref={textareaRef}
+                                                        value={input}
+                                                        onChange={handleInputChange}
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter' && !e.shiftKey) {
+                                                                e.preventDefault();
+                                                                sendMessage(e);
+                                                            }
+                                                        }}
+                                                        placeholder={"Type a message..."}
+                                                        rows={1}
+                                                        className="w-full bg-transparent pl-4 pt-3  pr-4 resize-none border-none outline-none text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-48 overflow-y-auto scrollbar-thin"
+                                                        style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}
+                                                        disabled={!socket || connectionStatus !== 'Connected'}
+                                                    />
+                                                </div>
+
+                                                {/* Bottom Controls Area */}
+                                                <div className="flex items-center justify-between pl-4 pr-2 pb-2 pt-1">
+                                                    {/* Left Controls: Model Selector & Collab Toggle */}
+                                                    <div className="flex items-center gap-2">
+                                                        <ModelSelector />
+
+                                                        <div className="flex items-center gap-2">
+                                                            <ToggleSwitch
+                                                                isOn={aiMode}
+                                                                onToggle={toggleAiMode}
+                                                                disabled={roomCreating}
+                                                                label="collab"
+                                                                size="sm"
+                                                                model={currentModel}
+                                                            />
+                                                        </div>
+                                                        
+                                                    </div>
+
+
+                                                    <div className="flex items-center gap-2">
+                                                            <button
+                                                                onClick={() => setShowFeatures(true)}
+                                                                className={`p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2 ${isDarkMode ? 'hover:bg-gray-600 text-gray-200'
+                                                                    : 'hover:bg-gray-200 text-gray-700'
+                                                                    }
+                                                                `}
+                                                                title='How it works?'>
+                                                                <Lightbulb size={20} />
+                                                            </button>
+                                                        
+                                                        <button
+                                                            onClick={sendMessage}
+                                                            disabled={!input.trim() || !socket || connectionStatus !== 'Connected'}
+                                                            className={`p-2.5 rounded-full transition-all duration-200 ${input.trim() && socket && connectionStatus === 'Connected'
+                                                                ? 'bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black shadow-lg hover:shadow-xl transform hover:scale-105'
+                                                                : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
+                                                                }`}
+                                                            title="Send message"
+                                                        >
+                                                            <ArrowUp size={18} />
+                                                        </button>
+                                                    </div>
+                                                        <FeatureModal isOpen={showFeatures} onClose={() => setShowFeatures(false)} />
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
-                            )}
-                            <div ref={messagesEndRef} />
-                        </div>
-                    </div>
+                            </>
+                        )}
+                    </>
                 )}
 
 
-                {/* ✅ Input area with consistent spacing */}
-                {/* Enhanced Input Section with Integrated Reply */}
-                <div className="px-4 pb-3 pt-2">
-                    <div className="max-w-4xl mx-auto">
-                        <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
-
-                            {/* Reply Snippet - Inside Input Container */}
-                            {replyTo && (
-                                <div className="p-2  border-b border-gray-200 dark:border-gray-700">
-                                    <div className="flex items-start gap-3 rounded-xl p-3 border-l-4 bg-gray-100 dark:bg-gray-900/60  border-blue-300 dark:border-gray-500">
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center justify-between mb-1">
-                                                <span className="text-xs font-semibold  text-blue-500 dark:text-gray-400 tracking-wide">
-                                                    {replyTo.userId === user?.id ? 'You' : (replyTo.isAI ? 'collab' : replyTo.user)}
-                                                </span>
-                                                <button
-                                                    onClick={() => setReplyTo(null)}
-                                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
-                                                >
-                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                    </svg>
-                                                </button>
-                                            </div>
-                                            <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2 break-words">
-                                                {replyTo.text.length > 150 ? `${replyTo.text.slice(0, 150)}...` : replyTo.text}
-                                            </p>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-
-                            {/* Input Field Container */}
-                            <div className="w-full flex flex-col">
-                                {/* Textarea Wrapper for styling */}
-                                <div className="relative w-full rounded-xl transition-all duration-200 ">
-                                    <textarea
-                                        ref={textareaRef}
-                                        value={input}
-                                        onChange={handleInputChange}
-                                        onKeyDown={(e) => {
-                                            if (e.key === 'Enter' && !e.shiftKey) {
-                                                e.preventDefault();
-                                                sendMessage(e);
-                                            }
-                                        }}
-                                        placeholder={"Type a message..."}
-                                        rows={1}
-                                        className="w-full bg-transparent pl-4 pt-3  pr-4 resize-none border-none outline-none text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-48 overflow-y-auto scrollbar-thin"
-                                        style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}
-                                        disabled={!socket || connectionStatus !== 'Connected'}
-                                    />
-                                </div>
-
-                                {/* Bottom Controls Area */}
-                                <div className="flex items-center justify-between pl-4 pr-2 pb-2 pt-1">
-                                    {/* Left Controls: Model Selector & Collab Toggle */}
-                                    <div className="flex items-center gap-2">
-                                        <ModelSelector />
-
-                                        <div className="flex items-center gap-2">
-                                            <ToggleSwitch
-                                                isOn={aiMode}
-                                                onToggle={toggleAiMode}
-                                                disabled={roomCreating}
-                                                label="collab"
-                                                size="sm"
-                                                model={currentModel}
-                                            />
-                                        </div>
-                                    </div>
-
-
-                                    <button
-                                        onClick={sendMessage}
-                                        disabled={!input.trim() || !socket || connectionStatus !== 'Connected'}
-                                        className={`p-2.5 rounded-full transition-all duration-200 ${input.trim() && socket && connectionStatus === 'Connected'
-                                            ? 'bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black shadow-lg hover:shadow-xl transform hover:scale-105'
-                                            : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
-                                            }`}
-                                        title="Send message"
-                                    >
-                                        <ArrowUp size={18} />
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Typing Indicator - Outside but close to input */}
-                        {/* <div className="mt-2">
-                            <TypingIndicator users={typingUsers} isDarkMode={isDarkMode} />
-                        </div> */}
-                    </div>
-                </div>
-
             </div>
+
             {/* ✅ Toast Notification */}
             <AnimatePresence>
                 <Toast

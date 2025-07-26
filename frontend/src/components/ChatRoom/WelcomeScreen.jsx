@@ -33,7 +33,7 @@ const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat 
 
                     <h1 className={`text-2xl md:text-3xl font-bold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'
                         }`}>
-                        {getGreeting()}, {user?.username?.split(' ')[0]}! 
+                        {getGreeting()}, {user?.username?.split(' ')[0]}!
                     </h1>
 
                     <p className={`text-base md:text-lg ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
@@ -46,10 +46,12 @@ const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat 
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.4, duration: 0.5 }}
-                    className="gap-4 grid grid-cols-2 mb-6"
+                    className="flex flex-col mb-6 gap-4"
                 >
+                    <div className='flex gap-2 md:gap-6'>
                     {/* ✅ Share Card - Modified text for virtual room */}
                     <div
+                        data-tour-id="welcome-share-button"
                         className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${isDarkMode
                             ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
                             : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
@@ -72,14 +74,16 @@ const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat 
                     </div>
 
                     {/* AI Assistant Card - existing */}
-                    <div className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${aiMode
-                        ? isDarkMode
-                            ? 'bg-green-900/20 border-green-800 hover:border-green-700'
-                            : 'bg-green-50 border-green-200 hover:border-green-300'
-                        : isDarkMode
-                            ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
-                            : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
-                        }`} onClick={onToggleAI}>
+                    <div
+                        data-tour-id="welcome-collab-button"
+                        className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${aiMode
+                            ? isDarkMode
+                                ? 'bg-green-900/20 border-green-800 hover:border-green-700'
+                                : 'bg-green-50 border-green-200 hover:border-green-300'
+                            : isDarkMode
+                                ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
+                                : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
+                            }`} onClick={onToggleAI}>
                         <div className={`w-10 h-10 mx-auto mb-3 rounded-lg flex items-center justify-center ${aiMode
                             ? isDarkMode ? 'bg-green-900/40' : 'bg-green-100'
                             : isDarkMode ? 'bg-green-900/20' : 'bg-green-50'
@@ -100,9 +104,11 @@ const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat 
                             : isDarkMode ? 'text-gray-400' : 'text-gray-600'
                             }`}>
 
-                            Choose between {<span className='capitalize'>Spark</span>} and {<span className='capitalize'>Titan</span>} for intelligent responses.
+                            pick {<span className='capitalize'>Spark</span>} or {<span className='capitalize'>Titan</span>} using the icons below the message box.
                         </p>
                     </div>
+                    </div>
+                    <div><span>How it works? Click on the bulb to know</span></div>
                 </motion.div>
 
             </div>

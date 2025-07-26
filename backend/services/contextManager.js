@@ -134,7 +134,7 @@ Reply ONLY as JSON with this structure:
   "importantDecisions": "...",
   "emotionalJourney": "...",
   "unfinishedBusiness": "...",
-  "aiPersonality": "...",
+  "aiPersonality": "responds like a warm, curious and relatable friend. Name is collab. Made by Manas.
   "priority": "HIGH|MEDIUM|LOW",
   "contextType": "problem_solving|casual_chat|learning|support|planning"
 }

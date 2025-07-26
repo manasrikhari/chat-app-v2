@@ -195,8 +195,6 @@ io.on("connection", (socket) => {
       if (!room) {
         console.log(`🏠 Room ${roomId} doesn't exist, creating it...`);
 
-        const roomSlug = generateRoomSlug();
-
         room = await roomService.createRoom(
           {
             id: roomId,
@@ -300,59 +298,50 @@ io.on("connection", (socket) => {
     }
   });
 
-  // ✅ Updated generateSmartRoomName function
-  async function generateSmartRoomName(messages, aiProviderInstance) {
+  // ✅ SIMPLIFIED: This function now only takes the first message content.
+  async function generateSmartRoomName(
+    firstMessageContent,
+    aiProviderInstance
+  ) {
     try {
-      if (!messages || messages.length < 3) {
-        console.log(
-          "❌ Not enough messages for smart naming:",
-          messages?.length || 0
-        );
+      // Don't try to name a room based on a very short message like "hi"
+      if (!firstMessageContent || firstMessageContent.trim().length < 10) {
+        console.log("❌ First message is too short for smart naming.");
         return null;
       }
 
-      const recentMessages = messages.slice(-5).map((msg) => ({
-        role: msg.type === "AI_RESPONSE" ? "assistant" : "user",
-        content: msg.content.slice(0, 150), // Truncate for naming
-      }));
+      // A very simple and direct prompt for the AI
+      const namingPrompt = `Create a short, 3-4 word title for a chat that starts with this message. Return ONLY the title, no quotation marks or extra text.
 
-      console.log("🤖 Generating smart room name...");
+Message: "${firstMessageContent.slice(0, 300)}"`; // Use first 300 chars to save tokens
 
-      // Use a simple, direct approach for room naming
-      const namingMessages = [
-        {
-          role: "system",
-          content:
-            "Generate a short, descriptive room title (3-4 words max) based on the conversation topic. Examples: 'React Tutorial Chat', 'Weekend Plans Discussion', 'JavaScript Debugging Help'. Return ONLY the title, no quotes or explanation.",
-        },
-        ...recentMessages,
-      ];
+      const messages = [{ role: "user", content: namingPrompt }];
 
-      const stream = await aiProviderInstance.generateResponse(namingMessages, {
-        maxTokens: 30,
-        temperature: 0.7,
+      // Use the AI provider with minimal settings for a quick response
+      const stream = await aiProviderInstance.generateResponse(messages, {
+        maxTokens: 20, // We only need a few words
+        temperature: 0.6, // A bit of creativity, but mostly deterministic
       });
 
       let title = "";
       for await (const chunk of stream) {
-        const content = chunk.choices?.[0]?.delta?.content || "";
-        if (content) {
-          title += content;
-        }
+        // Handle both Groq and Gemini stream formats safely
+        const content =
+          chunk.choices?.[0]?.delta?.content ||
+          chunk.candidates?.[0]?.content?.parts?.[0]?.text ||
+          "";
+        title += content;
       }
 
-      title = title.trim().replace(/['"]/g, "");
-      console.log("🎯 Generated title:", title);
+      // Clean up the response
+      const cleanTitle = title.trim().replace(/["\n.]/g, ""); // Remove quotes, newlines, and periods
 
-      if (title && title.length >= 3 && title.length <= 60) {
-        const cleanTitle = title.replace(/[<>{}[\]\\\/]/g, "").trim();
-        if (cleanTitle.length > 0) {
-          console.log("✅ Title validation passed:", cleanTitle);
-          return cleanTitle;
-        }
+      if (cleanTitle && cleanTitle.length > 3) {
+        console.log("✅ Smart name generated:", cleanTitle);
+        return cleanTitle;
       }
 
-      console.log("❌ Title validation failed for:", title);
+      console.log("❌ Failed to generate a valid smart name from:", title);
       return null;
     } catch (error) {
       console.error("❌ Smart naming error:", error);
@@ -451,13 +440,23 @@ io.on("connection", (socket) => {
         })
       );
 
-      // 2. Trigger enhanced AI response if not skipped (async)
       if (!data.skipAI) {
-        console.log("🚀 ENHANCED AI TRIGGER - Frontend approved");
-        promises.push(handleAIResponse(data.room, data.text, socket.userId));
-      } else {
-        console.log("🚫 AI response skipped by frontend decision");
+        handleAIResponse(
+          data.room,
+          data.text,
+          socket.userId,
+          null,
+          data.replyToId
+        );
       }
+
+      // 2. Trigger enhanced AI response if not skipped (async)
+      // if (!data.skipAI) {
+      //   console.log("🚀 ENHANCED AI TRIGGER - Frontend approved");
+      //   promises.push(handleAIResponse(data.room, data.text, socket.userId));
+      // } else {
+      //   console.log("🚫 AI response skipped by frontend decision");
+      // }
 
       // 3. Wait for database save to complete
       const [savedMessage] = await Promise.all(promises);
@@ -511,40 +510,47 @@ io.on("connection", (socket) => {
         timestamp: completeMessage.createdAt,
       });
 
-      // ✅ Smart room naming (keep existing logic)
       setImmediate(async () => {
         try {
-          const roomMessages = await messageService.getRoomMessages(data.room);
-          const nonSystemMessages = roomMessages.filter(
-            (msg) => msg.type !== "SYSTEM"
-          );
           const currentRoom = await roomService.getRoomById(data.room);
 
+          // ✅ Check if the room is a "New Chat" and has exactly one user message
           if (
             currentRoom &&
             (currentRoom.name === "New Chat" ||
-              currentRoom.name.includes("New Chat")) &&
-            nonSystemMessages.length >= 3 &&
-            nonSystemMessages.length <= 6
+              currentRoom.name.includes("New Chat"))
           ) {
-            const smartName = await generateSmartRoomName(
-              nonSystemMessages,
-              aiProvider
+            const nonSystemMessages = await messageService.getRoomMessages(
+              data.room,
+              1,
+              5
             );
-            if (smartName) {
-              await prisma.room.update({
-                where: { id: data.room },
-                data: { name: smartName },
-              });
 
-              io.to(data.room).emit("room-name-updated", {
-                roomId: data.room,
-                newName: smartName,
-              });
+            // ✅ Trigger only on the very first non-system message
+            if (nonSystemMessages.length === 1) {
+              const firstMessageContent = nonSystemMessages[0].content;
+
+              // Call the new, simplified function
+              const smartName = await generateSmartRoomName(
+                firstMessageContent,
+                aiProvider
+              );
+
+              if (smartName) {
+                await prisma.room.update({
+                  where: { id: data.room },
+                  data: { name: smartName },
+                });
+
+                io.to(data.room).emit("room-name-updated", {
+                  roomId: data.room,
+                  newName: smartName,
+                });
+              }
             }
           }
         } catch (nameError) {
-          console.error("❌ Smart naming error:", nameError);
+          console.error("❌ Smart naming trigger error:", nameError);
         }
       });
     } catch (error) {
@@ -621,12 +627,62 @@ io.on("connection", (socket) => {
     }
   });
 
+  // ✅ Helper: truncate at ~300 chars, preferring sentence end
+  function truncateForContext(text, maxLen = 300) {
+    if (text.length <= maxLen) return text;
+    const cut = text.slice(0, maxLen);
+    const idx = Math.max(
+      cut.lastIndexOf("."),
+      cut.lastIndexOf("?"),
+      cut.lastIndexOf("!")
+    );
+    return idx > maxLen * 0.7 ? cut.slice(0, idx + 1) : cut + "...";
+  }
+
+  async function buildEnhancedContext(
+    recentMessages,
+    contextWindow,
+    replyToId
+  ) {
+    // Find the AI message replied to, if any
+    let repliedAI = null;
+    if (replyToId) {
+      repliedAI = recentMessages.find(
+        (m) => m.id === replyToId && m.type === "AI_RESPONSE"
+      );
+    }
+
+    const slice = recentMessages
+      .filter((m) => m.type !== "SYSTEM")
+      .slice(0, contextWindow)
+      .reverse();
+
+    const ctx = [];
+    for (const m of slice) {
+      if (m.type === "AI_RESPONSE") {
+        if (repliedAI && m.id === repliedAI.id) {
+          ctx.push({
+            role: "assistant",
+            content: truncateForContext(m.content, 300),
+          });
+        }
+      } else {
+        ctx.push({
+          role: "user",
+          content: `${m.author?.username || "User"}: ${m.content}`,
+        });
+      }
+    }
+    return ctx;
+  }
+
   // ✅ Enhanced + Token-Optimized handleAIResponse
   async function handleAIResponse(
     roomId,
     userContext = null,
     requestingUserId = null,
-    modelKey = null
+    modelKey = null,
+    replyToId = null
   ) {
     const messageId = uuidv4();
     let aiContent = "";
@@ -635,25 +691,19 @@ io.on("connection", (socket) => {
     try {
       io.to(roomId).emit("ai-start-typing", { room: roomId });
 
-      let requestingUser = null;
-      if (requestingUserId) {
-        requestingUser = await userService.getUserById(requestingUserId);
-      }
+      const requestingUser = requestingUserId
+        ? await userService.getUserById(requestingUserId)
+        : null;
 
       const userPreferredModel =
         userModelPreferences.get(requestingUserId) ||
         modelKey ||
         defaultModelKey;
 
-      let currentAIProvider = aiProvider;
-
-      if (currentAIProvider.modelKey !== userPreferredModel) {
-        currentAIProvider = new AIProvider(userPreferredModel);
-      }
-
-      console.log(
-        `🤖 AI request from ${requestingUser?.username} using ${currentAIProvider.modelKey}`
-      );
+      let currentAIProvider =
+        aiProvider.modelKey === userPreferredModel
+          ? aiProvider
+          : new AIProvider(userPreferredModel);
 
       const contextWindow = currentAIProvider.getContextWindow();
       const recentMessages = await messageService.getRoomMessages(
@@ -662,9 +712,8 @@ io.on("connection", (socket) => {
         contextWindow + 5
       );
 
-      // 🧠 Context Summary Trigger
       if (contextManager.shouldCreateContextSummary(recentMessages, roomId)) {
-        console.log("📝 Creating context summary...");
+        console.log("📝 Saving context summary...");
         await contextManager.createContextSummary(
           roomId,
           recentMessages.slice(0, 12)
@@ -672,93 +721,73 @@ io.on("connection", (socket) => {
         setImmediate(() => contextManager.cleanupOldContexts(roomId));
       }
 
-      const historicalContext = await contextManager.getRelevantContext(
-        roomId,
-        userContext
-      );
+      const [historicalContext, emotional] = await Promise.all([
+        contextManager.getRelevantContext(roomId, userContext),
+        contextManager.analyzeEmotionalContext(recentMessages.slice(0, 5)),
+      ]);
 
-      const currentEmotionalContext =
-        await contextManager.analyzeEmotionalContext(
-          recentMessages.slice(0, 5)
-        );
+      const { date, time, season, timeOfDay } =
+        contextManager.getCurrentContext();
 
-      const currentContext = contextManager.getCurrentContext();
-
-      // 🎯 Token-Optimized Emotional Summary
-      const compactEmoTag = currentEmotionalContext
-        ? `[emo:${currentAIProvider.modelKey}|${
-            currentEmotionalContext.dominantEmotion
-          },${currentEmotionalContext.emotionalIntensity},${
-            currentEmotionalContext.conversationMood
-          },support:${
-            currentEmotionalContext.supportNeeded ? "Y" : "N"
-          },cues:${currentEmotionalContext.keyEmotionalCues.join("|")}]`
+      const emoTag = emotional
+        ? `[emo:${emotional.dominantEmotion},${emotional.emotionalIntensity},${
+            emotional.conversationMood
+          },${
+            emotional.supportNeeded ? "Y" : "N"
+          },${emotional.keyEmotionalCues.join("|")}]`
         : "[emo:neutral]";
+
+      // 🧩 Build context: user messages + single AI reply if applicable
+      const enhancedContext = await buildEnhancedContext(
+        recentMessages,
+        contextWindow,
+        replyToId
+      );
 
       const systemPrompt = currentAIProvider.generateSystemPrompt(
         {
-          date: currentContext.date,
-          time: currentContext.time,
-          season: currentContext.season,
-          timeOfDay: currentContext.timeOfDay,
+          date,
+          time,
+          season,
+          timeOfDay,
           historicalContext,
-          emotionalContext: compactEmoTag,
+          emotionalContext: emoTag,
         },
-        {
-          username: requestingUser?.username,
-        }
+        { username: requestingUser?.username }
       );
 
       const immediateContext = recentMessages
         .filter((msg) => msg.type !== "SYSTEM")
         .slice(0, contextWindow)
         .reverse()
-        .map((msg) => {
-          const role = msg.type === "AI_RESPONSE" ? "assistant" : "user";
-          const username = msg.author?.username || "User";
-          const content =
+        .map((msg) => ({
+          role: msg.type === "AI_RESPONSE" ? "assistant" : "user",
+          content:
             msg.type === "AI_RESPONSE"
               ? msg.content
-              : `${username}: ${msg.content}`;
-          return { role, content };
-        });
+              : `${msg.author?.username || "User"}: ${msg.content}`,
+        }));
 
       const messages = [
         { role: "system", content: systemPrompt },
         ...immediateContext,
+        ...(userContext ? [{ role: "user", content: userContext.trim() }] : []),
       ];
 
-      // 🎯 Compact user input
-      if (userContext) {
-        messages.push({
-          role: "user",
-          content: userContext.trim(),
-        });
-      }
-
-      console.log("🤖 Sending to AI:", {
-        model: currentAIProvider.modelKey,
-        type: currentAIProvider.getModelType(),
-        messagesCount: messages.length,
-        contextWindow: contextWindow,
-      });
-
       const stream = await currentAIProvider.generateResponse(messages);
-      let firstChunkReceived = false;
+      let firstChunk = false;
 
       for await (const chunk of stream) {
         const content = chunk.choices?.[0]?.delta?.content || "";
         if (content) {
-          if (!firstChunkReceived) {
+          if (!firstChunk) {
             io.to(roomId).emit("ai-stop-typing", { room: roomId });
-            firstChunkReceived = true;
+            firstChunk = true;
           }
 
           aiContent += content;
           if (aiContent.length > maxLength) {
-            aiContent =
-              aiContent.substring(0, maxLength) +
-              "... [response limit reached]";
+            aiContent = aiContent.slice(0, maxLength) + "... [truncated]";
             break;
           }
 
@@ -771,10 +800,10 @@ io.on("connection", (socket) => {
         }
       }
 
-      const savedAIMessage = await messageService.saveMessage({
+      const saved = await messageService.saveMessage({
         content: aiContent,
         type: "AI_RESPONSE",
-        roomId: roomId,
+        roomId,
         authorId: null,
       });
 
@@ -782,19 +811,18 @@ io.on("connection", (socket) => {
         id: messageId,
         content: aiContent,
         done: true,
-        savedId: savedAIMessage.id,
+        savedId: saved.id,
         modelUsed: currentAIProvider.modelKey,
       });
 
       console.log(
-        `✅ AI response completed using ${currentAIProvider.modelKey} (${aiContent.length} chars)`
+        `✅ Done with ${currentAIProvider.modelKey} (${aiContent.length} chars)`
       );
-    } catch (error) {
-      console.error("❌ AI Error:", error);
+    } catch (err) {
+      console.error("❌ AI Error:", err);
       io.to(roomId).emit("ai-stop-typing", { room: roomId });
       io.to(roomId).emit("ai-error", {
-        error:
-          "I'm having trouble responding right now. Please try again in a moment.",
+        error: "Oops, ran into a snag. Can you try again?",
       });
     }
   }
@@ -1194,7 +1222,10 @@ app.post("/debug/test-naming/:roomId", async (req, res) => {
     console.log("📝 Non-system messages:", nonSystemMessages.length);
 
     if (nonSystemMessages.length >= 3) {
-      const smartName = await generateSmartRoomName(nonSystemMessages, aiProvider);
+      const smartName = await generateSmartRoomName(
+        nonSystemMessages,
+        aiProvider
+      );
 
       res.json({
         success: true,

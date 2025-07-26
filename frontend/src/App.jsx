@@ -8,6 +8,7 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import AuthSuccess from './pages/AuthSuccess'
 import { ThemeProvider } from './context/ThemeContext'
+import NotFoundPage from './pages/NotFoundPage'
 
 function App() {
   return (
@@ -61,6 +62,9 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route
+                path="*"
+                element={<NotFoundPage />} />
             </Routes>
           </div>
         </BrowserRouter>

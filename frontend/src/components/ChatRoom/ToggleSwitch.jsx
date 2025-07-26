@@ -23,17 +23,19 @@ const ToggleSwitch = memo(({ isOn, onToggle, disabled = false, label, size = 'md
     const currentSize = sizeClasses[size];
 
     return (
-        <div className="flex items-center space-x-2">
+        <div 
+            data-tour-id="collab-toggle"
+        className="flex items-center space-x-2">
             <motion.button
                 whileTap={{ scale: 0.95 }}
                 onClick={onToggle}
                 disabled={disabled}
-                className={`relative inline-flex items-center ${currentSize.container} rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${model === "llama-4-scout" ? "focus:ring-purple-500" : "focus:ring-blue-500"} disabled:opacity-50 disabled:cursor-not-allowed ${isOn
-                    ? `${model === "llama-4-scout" ? "bg-purple-600 dark:bg-purple-500" : "bg-blue-600 dark:bg-blue-600"}`
+                className={`relative inline-flex items-center ${currentSize.container} rounded-full transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${model === "llama-4-scout" ? "focus:ring-green-500" : "focus:ring-blue-500"} disabled:opacity-50 disabled:cursor-not-allowed ${isOn
+                    ? `${model === "llama-4-scout" ? "bg-green-600 dark:bg-green-500" : "bg-blue-600 dark:bg-blue-600"}`
                     : 'bg-gray-300 dark:bg-gray-600'
                     }`}
                 title={`${isOn ? 'off' : 'on'}`}
-            >
+            > 
                 <motion.span
                     layout
                     transition={{ type: "spring", stiffness: 500, damping: 30 }}
@@ -43,7 +45,7 @@ const ToggleSwitch = memo(({ isOn, onToggle, disabled = false, label, size = 'md
             </motion.button>
             {label && (
                 <span className={`hidden select-none sm:block text-sm font-medium transition-colors duration-200 ${isOn
-                    ? `${model === "llama-4-scout" ? "text-purple-600 dark:text-purple-400" : "text-blue-600 dark:text-blue-500"}`
+                    ? `${model === "llama-4-scout" ? "text-green-600 dark:text-green-400" : "text-blue-600 dark:text-blue-500"}`
                     : 'text-gray-600 dark:text-gray-300'
                     }`}>
                     {label}

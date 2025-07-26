@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, Link, replace } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, ArrowRight, MessageCircleDashed, Moon, Sun } from 'lucide-react';
+import { MessageCircleDashed, Moon, Sun } from 'lucide-react';
 import { API_BASE_URL } from '../config/api';
 import { useTheme } from '../context/ThemeContext';
 
@@ -13,7 +13,6 @@ const Login = () => {
     });
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [showPassword, setShowPassword] = useState(false);
     const navigate = useNavigate();
     const { login, isAuthenticated } = useAuth();
     
@@ -23,21 +22,27 @@ const Login = () => {
     //     setIsDarkMode(prev => !prev);
     // };
 
-    useEffect(() => {
-        if (isAuthenticated) {
-            const intended = localStorage.getItem('intendedDestination');
+    // useEffect(() => {
+    //     if (!isAuthenticated) {
+    //         localStorage.removeItem('intendedDestination');
+    //     }
+    // }, [isAuthenticated]);
+
+    // useEffect(() => {
+    //     if (isAuthenticated) {
+    //         const intended = localStorage.getItem('intendedDestination');
             
-            if (intended?.startsWith('/chat/')) {
-                navigate(intended, { replace: true });
-                localStorage.removeItem('intendedDestination');
-            } else {
-                navigate('/chat', { replace: true });
-            }
-        }
-    }, [isAuthenticated, navigate]);
+    //         if (intended?.startsWith('/chat/')) {
+    //             navigate(intended, { replace: true });
+    //             localStorage.removeItem('intendedDestination');
+    //         } else {
+    //             navigate('/chat', { replace: true });
+    //         }
+    //     }
+    // }, [isAuthenticated, navigate]);
 
     return (
-        <div className={`lowercase min-h-screen flex items-center justify-center transition-colors duration-300 ${isDarkMode ? 'bg-gray-900/50' : 'bg-gray-50'
+        <div className={`lowercase min-h-screen flex items-center justify-center transition-colors duration-300 ${isDarkMode ? 'bg-gray-950/50' : 'bg-gray-50'
             }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
             {localStorage.getItem('intendedDestination') && (
                 <div className="top-0 right-0 left-0 z-50 fixed bg-blue-600 py-2 text-white text-sm text-center">
