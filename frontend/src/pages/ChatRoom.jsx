@@ -1090,7 +1090,7 @@ const ChatRoom = () => {
     return (
 
 
-        <div className={`flex h-[calc(var(--real-vh)_*100) sm:h-screen transition-colors duration-300 font-geist ${isDarkMode
+        <div className={`flex h-screen transition-colors duration-300 font-geist ${isDarkMode
             ? 'dark bg-[#0a0a0a]/80 '
             : 'bg-gray-50'
             }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
