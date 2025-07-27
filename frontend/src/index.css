@@ -4,6 +4,9 @@
 
 /* Custom scrollbar styling */
 @layer utilities {
+  :root {
+    --real-vh: 1vh;
+  }
 
   /* ✅ Enhanced AI Message Content Styling */
   .ai-message-content {
