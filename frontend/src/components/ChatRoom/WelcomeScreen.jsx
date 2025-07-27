@@ -1,6 +1,8 @@
-import { Sparkles, Share, MessageCircleDashed } from 'lucide-react';
+import { Sparkles, Share, MessageCircleDashed, Lightbulb } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { memo } from 'react';
+import { memo, useState } from 'react';
+import FeatureModal from './FeatureModal';
+
 
 const getGreeting = () => {
     const hour = new Date().getHours();
@@ -11,6 +13,8 @@ const getGreeting = () => {
 };
 
 const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) => {
+        const [showFeatures, setShowFeatures] = useState(false);
+    
     return (
         <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -49,69 +53,76 @@ const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat 
                     className="flex flex-col mb-6 gap-4"
                 >
                     <div className='flex gap-2 md:gap-6'>
-                    {/* ✅ Share Card - Modified text for virtual room */}
-                    <div
-                        data-tour-id="welcome-share-button"
-                        className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${isDarkMode
-                            ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
-                            : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
-                            }`}
-                        onClick={onShareChat}
-                    >
-                        <div className={`w-10 h-10 mx-auto mb-3 rounded-lg flex items-center justify-center ${isDarkMode ? 'bg-blue-900/20' : 'bg-blue-50'
-                            }`}>
-                            <Share size={20} className={`${isDarkMode ? 'text-blue-400' : 'text-blue-600'
-                                }`} />
-                        </div>
-                        <h3 className={`text-base md:text-lg font-semibold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'
-                            }`}>
-                            Share Room
-                        </h3>
-                        <p className={`text-xs md:text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
-                            }`}>
-                            Click to share your room link with friends for collaboration.
-                        </p>
-                    </div>
-
-                    {/* AI Assistant Card - existing */}
-                    <div
-                        data-tour-id="welcome-collab-button"
-                        className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${aiMode
-                            ? isDarkMode
-                                ? 'bg-green-900/20 border-green-800 hover:border-green-700'
-                                : 'bg-green-50 border-green-200 hover:border-green-300'
-                            : isDarkMode
+                        {/* ✅ Share Card - Modified text for virtual room */}
+                        <div
+                            data-tour-id="welcome-share-button"
+                            className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${isDarkMode
                                 ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
                                 : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
-                            }`} onClick={onToggleAI}>
-                        <div className={`w-10 h-10 mx-auto mb-3 rounded-lg flex items-center justify-center ${aiMode
-                            ? isDarkMode ? 'bg-green-900/40' : 'bg-green-100'
-                            : isDarkMode ? 'bg-green-900/20' : 'bg-green-50'
-                            }`}>
-                            <Sparkles size={20} className={`${aiMode
-                                ? isDarkMode ? 'text-green-300' : 'text-green-700'
-                                : isDarkMode ? 'text-green-400' : 'text-green-600'
-                                }`} />
+                                }`}
+                            onClick={onShareChat}
+                        >
+                            <div className={`w-10 h-10 mx-auto mb-3 rounded-lg flex items-center justify-center ${isDarkMode ? 'bg-blue-900/20' : 'bg-blue-50'
+                                }`}>
+                                <Share size={20} className={`${isDarkMode ? 'text-blue-400' : 'text-blue-600'
+                                    }`} />
+                            </div>
+                            <h3 className={`text-base md:text-lg font-semibold mb-2 ${isDarkMode ? 'text-white' : 'text-gray-900'
+                                }`}>
+                                Share Room
+                            </h3>
+                            <p className={`text-xs md:text-sm ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                                }`}>
+                                Click to share your room link with friends for collaboration.
+                            </p>
                         </div>
-                        <h3 className={`text-base md:text-lg font-semibold mb-2 ${aiMode
-                            ? isDarkMode ? 'text-green-300' : 'text-green-800'
-                            : isDarkMode ? 'text-white' : 'text-gray-900'
-                            }`}>
-                            Ask collab {aiMode && '✓'}
-                        </h3>
-                        <p className={`text-xs md:text-sm ${aiMode
-                            ? isDarkMode ? 'text-green-400' : 'text-green-700'
-                            : isDarkMode ? 'text-gray-400' : 'text-gray-600'
-                            }`}>
 
-                            pick {<span className='capitalize'>Spark</span>} or {<span className='capitalize'>Titan</span>} using the icons below the message box.
-                        </p>
+                        {/* AI Assistant Card - existing */}
+                        <div
+                            data-tour-id="welcome-collab-button"
+                            className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${aiMode
+                                ? isDarkMode
+                                    ? 'bg-green-900/20 border-green-800 hover:border-green-700'
+                                    : 'bg-green-50 border-green-200 hover:border-green-300'
+                                : isDarkMode
+                                    ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
+                                    : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
+                                }`} onClick={onToggleAI}>
+                            <div className={`w-10 h-10 mx-auto mb-3 rounded-lg flex items-center justify-center ${aiMode
+                                ? isDarkMode ? 'bg-green-900/40' : 'bg-green-100'
+                                : isDarkMode ? 'bg-green-900/20' : 'bg-green-50'
+                                }`}>
+                                <Sparkles size={20} className={`${aiMode
+                                    ? isDarkMode ? 'text-green-300' : 'text-green-700'
+                                    : isDarkMode ? 'text-green-400' : 'text-green-600'
+                                    }`} />
+                            </div>
+                            <h3 className={`text-base md:text-lg font-semibold mb-2 ${aiMode
+                                ? isDarkMode ? 'text-green-300' : 'text-green-800'
+                                : isDarkMode ? 'text-white' : 'text-gray-900'
+                                }`}>
+                                Ask collab {aiMode && '✓'}
+                            </h3>
+                            <p className={`text-xs md:text-sm ${aiMode
+                                ? isDarkMode ? 'text-green-400' : 'text-green-700'
+                                : isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                                }`}>
+
+                                pick {<span className='capitalize'>Spark</span>} or {<span className='capitalize'>Titan</span>} using the icons below the message box.
+                            </p>
+                        </div>
                     </div>
+                    <div className='flex items-center justify-center gap-2 dark:text-gray-400 text-gray-600 text-sm'>
+                        <span className='text-gray-700 dark:text-gray-200'><Lightbulb size={18} /></span>
+                        <span>How it works? Click <span
+                            onClick={() => setShowFeatures(true)}
+                            className='underline font-semibold cursor-pointer'>
+                            here</span></span>
                     </div>
-                    <div><span>How it works? Click on the bulb to know</span></div>
                 </motion.div>
 
             </div>
+                    <FeatureModal isOpen={showFeatures} onClose={() => setShowFeatures(false)} />
         </motion.div>
     );
 });

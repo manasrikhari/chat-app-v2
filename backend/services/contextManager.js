@@ -61,7 +61,7 @@ class ContextManager {
 
     try {
       const prompt = `
-Analyze the emotional tone from these messages. Reply ONLY as JSON:
+Analyze emotional tone. **Reply ONLY** with raw JSON—no markdown fences, no backticks:
 {
   "dominantEmotion": "happy|sad|excited|frustrated|confused|neutral|anxious|angry",
   "emotionalIntensity": "low|medium|high",
@@ -73,7 +73,6 @@ Messages:
 ${recentUserMessages}
 `;
 
-
       const stream = await this.aiProvider.generateResponse(
         [{ role: "user", content: prompt }],
         {
@@ -82,13 +81,35 @@ ${recentUserMessages}
         }
       );
 
-      let response = "";
+      let raw = "";
       for await (const chunk of stream) {
-        const content = chunk.choices?.[0]?.delta?.content || "";
-        response += content;
+        raw += chunk.choices?.[0]?.delta?.content || "";
       }
 
-      return JSON.parse(response);
+      // 1) Strip any ``` fences
+      let cleaned = raw
+        .replace(/```json?/g, "")
+        .replace(/```/g, "")
+        .trim();
+
+      cleaned = cleaned.replace(/`/g, "").trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (e) {
+        console.error("Failed to parse emotional JSON:", cleaned);
+        // fallback to neutral
+        return {
+          dominantEmotion: "neutral",
+          emotionalIntensity: "low",
+          supportNeeded: false,
+          conversationMood: "casual",
+          keyEmotionalCues: [],
+        };
+      }
+
+      return parsed;
     } catch (error) {
       console.error("❌ Emotional analysis error:", error);
       return {
@@ -119,27 +140,27 @@ ${recentUserMessages}
         })
         .join("\n");
 
-      const prompt = `
-You're summarizing a conversation.
+const prompt = `
+You're summarizing a chat.  
+**Reply ONLY** with raw JSON—no markdown fences, no backticks with this exact schema:
 
-Reply ONLY as JSON with this structure:
 {
-  "keyTopics": ["..."],
+  "keyTopics": ["…"],
   "userInfo": {
-    "preferences": "...",
-    "personalDetails": "...",
-    "currentSituation": "..."
+    "preferences": "…",
+    "personalDetails": "…",
+    "currentSituation": "…"
   },
-  "conversationThemes": ["..."],
-  "importantDecisions": "...",
-  "emotionalJourney": "...",
-  "unfinishedBusiness": "...",
-  "aiPersonality": "responds like a warm, curious and relatable friend. Name is collab. Made by Manas.
+  "conversationThemes": ["…"],
+  "importantDecisions": "…",
+  "emotionalJourney": "…",
+  "unfinishedBusiness": "…",
+  "aiPersonality": "warm, curious friend; name is collab; creator Manas",
   "priority": "HIGH|MEDIUM|LOW",
   "contextType": "problem_solving|casual_chat|learning|support|planning"
 }
 
-Current time: ${contextData.date}, ${contextData.time} (${contextData.season}, ${contextData.timeOfDay})
+Time: ${contextData.date}, ${contextData.time} (${contextData.season},${contextData.timeOfDay})  
 Conversation:
 ${conversationText}
 `;
@@ -153,13 +174,36 @@ ${conversationText}
         }
       );
 
-      let response = "";
+      
+      let raw = "";
       for await (const chunk of stream) {
-        const content = chunk.choices?.[0]?.delta?.content || "";
-        response += content;
+        raw += chunk.choices?.[0]?.delta?.content || "";
       }
 
-      const summaryData = JSON.parse(response);
+      // 1) Strip any ``` fences
+      let cleaned = raw
+        .replace(/```json?/g, "")
+        .replace(/```/g, "")
+        .trim();
+
+      cleaned = cleaned.replace(/`/g, "").trim();
+
+      let parsed;
+      try {
+        parsed = JSON.parse(cleaned);
+      } catch (e) {
+        console.error("Failed to parse emotional JSON:", cleaned);
+        // fallback to neutral
+        return {
+          dominantEmotion: "neutral",
+          emotionalIntensity: "low",
+          supportNeeded: false,
+          conversationMood: "casual",
+          keyEmotionalCues: [],
+        };
+      }
+
+      const summaryData = parsed;
 
       const savedContext = await prisma.conversationContext.create({
         data: {

@@ -50,20 +50,21 @@ const Sidebar = memo(({ rooms, currentRoomId, onRoomSelect, user, onLogout, onHo
                                     ? ' text-white '
                                     : ' text-gray-900 '
                                     }`}
-                                title='Start a new chat'
+                                title='collab'
                             >
                                 <MessageCircleDashed size={28} />
                                 {/* <span>collab</span> */}
                             </button>
                             <button
-                                onClick={onCloseMobile}
+                                onClick={onNewChat && onCloseMobile}
                                 className={`flex items-center py-[6.75px] rounded-lg transition-colors font-medium text-md ${isDarkMode
                                     ? ' text-white '
                                     : ' text-gray-600 '
                                     }`}
-                                aria-label="Close"
+                                    title='New chat'
+                                aria-label="New chat"
                             >
-                                <X size={20} />
+                                <Plus size={20} />
                             </button>
 
                             {/* <div className="p-3">
@@ -181,20 +182,24 @@ const Sidebar = memo(({ rooms, currentRoomId, onRoomSelect, user, onLogout, onHo
                 {showContent ? (
                     <>
                         {/* Header with consistent padding */}
-                        <div className="flex space-x-2 px-4 py-[13.25px] border-gray-200 dark:border-gray-800 border-b">
+                        <div className="flex justify-between space-x-2 px-4 pr-6 py-[13.25px] border-gray-200 dark:border-gray-800 border-b">
 
                             <button
                                 data-tour-id="new-chat-button"
                                 onClick={onHome}
-                                className={`w-1/3 flex items-center  space-x-2  py-[6.75px] rounded-lg transition-colors font-medium text-md ${isDarkMode
+                                className={` flex items-center  space-x-2  py-[6.75px] rounded-lg transition-colors font-medium text-md ${isDarkMode
                                     ? ' text-white '
                                     : ' text-gray-900 '
                                     }`}
-                                title='Start a new chat'
+                                title='collab'
                             >
                                 <MessageCircleDashed size={28} />
                                 <span>collab</span>
                             </button>
+                            <button
+                            onClick={onNewChat}
+                            title='New chat'
+                            className='px-2 flex items-center text-gray-900 hover:bg-gray-950 hover:text-gray-50 dark:text-gray-50 dark:hover:text-gray-950 dark:hover:bg-gray-50'><Plus /></button>
 
                             {/* <div className="p-3">
                     </div> */}
@@ -287,13 +292,20 @@ const Sidebar = memo(({ rooms, currentRoomId, onRoomSelect, user, onLogout, onHo
                     <div className="flex flex-col items-center space-y-4 py-4 h-full">
                         <button
                             onClick={onHome}
-                            className={`p-3 rounded-lg transition-colors ${isDarkMode
-                                ? 'bg-gray-900 hover:bg-gray-800 text-white'
-                                : 'bg-white hover:bg-gray-50 text-gray-900 border border-gray-300 shadow-sm'
+                            className={`p-2.5 transition-colors ${isDarkMode
+                                ? 'hover:bg-gray-200 hover:text-gray-900 text-white'
+                                : 'hover:bg-gray-200 text-gray-900 hover:shadow-sm'
                                 }`}
-                            title="Start a new chat"
+                            title="collab"
                         >
-                            <MessageCircleDashed size={18} />
+                            <MessageCircleDashed size={22} />
+                        </button>
+                        <button
+                            onClick={onNewChat}
+                            className='text-gray-900 dark:text-gray-200 hover:dark:text-gray-900 p-2.5 hover:bg-gray-200'
+                            title='New chat'
+                        >
+                            <Plus size={20} />
                         </button>
 
                         <div className="flex-1"></div>

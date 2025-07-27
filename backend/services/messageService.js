@@ -92,23 +92,13 @@ class MessageService {
   }
 
   // Get message statistics
-  async getMessageStats(roomId) {
-    const totalMessages = await prisma.message.count({
-      where: { roomId },
-    });
-
-    const aiMessages = await prisma.message.count({
+  async getRoomMessageCount(roomId, messageType) {
+    return prisma.message.count({
       where: {
         roomId,
-        type: "AI_RESPONSE",
+        ...(messageType && { type: messageType }),
       },
     });
-
-    return {
-      totalMessages,
-      aiMessages,
-      userMessages: totalMessages - aiMessages,
-    };
   }
 }
 

@@ -45,11 +45,11 @@ const LandingPage = () => {
     }, []);
 
 
-    useEffect(() => {
-        if (isAuthenticated) {
-            navigate('/chat');
-        }
-    }, [isAuthenticated, navigate]);
+    // useEffect(() => {
+    //     if (isAuthenticated) {
+    //         navigate('/chat');
+    //     }
+    // }, [isAuthenticated, navigate]);
 
     const ctaSectionRef = useRef(null);
     const handleMouseMove = (e) => {
@@ -114,13 +114,13 @@ const LandingPage = () => {
                                 {/* Desktop Navigation */}
                                 <div className="hidden md:flex items-center space-x-8">
                                     <Link
-                                        to="/login"
+                                        to={`${isAuthenticated ? "chat" : "login"}`}
                                         className={`px-4 py-2  text-sm font-medium transition-colors active:scale-95 focus:outline-dotted focus:ring-2  focus:offset-4 ${isDarkMode
                                             ? 'bg-white text-black hover:bg-gray-100 focus:ring-black focus:outline-white'
                                             : 'bg-black text-white hover:bg-gray-800 focus:ring-black focus:outline-white'
                                             }`}
                                     >
-                                        Get started
+                                        {isAuthenticated ? <span>New chat</span> : <span>Get started</span>}
                                     </Link>
                                 </div>
 
@@ -150,9 +150,8 @@ const LandingPage = () => {
 
                 <section
                     ref={animatedHeroRef}
-                    className="min-h-screen flex items-center justify-center relative"
+                    className="min-h-screen flex flex-col items-center justify-center relative"
                 >
-
                     <AnimatedHeroText isDarkMode={isDarkMode} />
                     <motion.div
                         className="absolute bottom-20 left-1/2 transform -translate-x-1/2"
@@ -208,8 +207,7 @@ const LandingPage = () => {
                                     className={`text-lg md:text-xl max-w-3xl mx-auto mb-8 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
                                         }`}
                                 >
-                                    ever felt like using ChatGPT in a group chat
-                                    Brainstorming <u>ideas</u>? Solving <i>problems</i>? Need a fresh <b>perspective</b>? Don’t do it alone — team up with your friends on Collab.
+                                    Brainstorming ideas? Solving  Need a fresh perspective? Don’t do it alone <br /> — team up with your friends on Collab.
                                     <br />
 
 
@@ -222,10 +220,10 @@ const LandingPage = () => {
                                     className="flex sm:flex-row flex-col justify-center items-center gap-4 select-none"
                                 >
                                     <Link
-                                        to="/login"
+                                        to={`${isAuthenticated ? "chat" : "login"}`}
                                         className={`px-8 py-3 text-base font-medium transition-all duration-200 transform active:scale-95 focus:outline-dotted focus:ring-2  focus:offset-4 ${isDarkMode ? 'bg-white text-black hover:bg-gray-100  focus:ring-black focus:outline-white' : 'bg-black text-white hover:bg-gray-800  focus:ring-white  focus:outline-black'}`}
                                     >
-                                        Start collaborating
+                                        {isAuthenticated ? <span>Start a new chat</span> : <span>Start collaborating</span>}
                                         <ArrowRight size={16} className="inline ml-2" />
                                     </Link>
                                 </motion.div>
@@ -287,13 +285,13 @@ const LandingPage = () => {
                                 viewport={{ once: true }}
                             >
                                 <Link
-                                    to="/login"
+                                    to={`${isAuthenticated ? "chat" : "login"}`}
                                     className={`inline-flex items-center select-none px-8 py-3 text-base font-medium transition-all duration-200 transform shadow-lg  hover:shadow-xl active:scale-95 focus:outline-dotted  focus:ring-2 focus:offset-4 ${isDarkMode
                                         ? 'bg-white text-black hover:bg-gray-100 focus:ring-black focus:outline-white'
                                         : 'bg-black text-white hover:bg-gray-800 focus:ring-white focus:outline-black'
                                         }`}
                                 >
-                                    Get started for free
+                                    {isAuthenticated ? <span>Chat now</span> : <span>Get started for free</span>}
                                     <ArrowRight size={16} className="ml-2" />
                                 </Link>
                             </motion.div>

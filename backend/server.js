@@ -92,7 +92,6 @@ const io = new Server(server, {
 // ✅ GLOBAL user tracking - Move outside socket handler
 const roomUsers = new Map(); // roomId -> Set of userIds
 const userSockets = new Map(); // userId -> Set of socketIds
-const userAIModes = new Map(); // ✅ NEW: roomId -> boolean (AI mode state)
 
 io.use(async (socket, next) => {
   try {
@@ -123,30 +122,6 @@ io.use(async (socket, next) => {
   }
 });
 
-// ✅ Update shouldTriggerAI to accept userId parameter
-function shouldTriggerAI(message, userId) {
-  // Manual triggers (always work)
-  const manualTriggers = [
-    message.toLowerCase().includes("@ai"),
-    message.toLowerCase().includes("/ai"),
-    message.toLowerCase().startsWith("ai "),
-    message.toLowerCase().includes("bot"),
-  ];
-
-  const hasManualTrigger = manualTriggers.some((trigger) => trigger);
-
-  // ✅ Check if user has AI mode enabled
-  const userAiMode = userAIModes.get(userId) || false;
-
-  // Auto-trigger if user has AI mode enabled
-  const shouldAutoTrigger = userAiMode && message.length > 3;
-
-  console.log(
-    `🤖 AI Trigger Check - User: ${userId}, Message: "${message}", Manual: ${hasManualTrigger}, Auto: ${shouldAutoTrigger}, AI Mode: ${userAiMode}`
-  );
-
-  return hasManualTrigger || shouldAutoTrigger;
-}
 
 // Socket.IO handlers with database integration
 io.on("connection", (socket) => {
@@ -157,32 +132,6 @@ io.on("connection", (socket) => {
     userSockets.set(socket.userId, new Set());
   }
   userSockets.get(socket.userId).add(socket.id);
-
-  // ✅ Fix the ai-mode-toggle handler in the socket connection
-  socket.on("ai-mode-toggle", (data) => {
-    const { enabled, room } = data;
-    const roomId = room || socket.currentRoom;
-
-    // ✅ Store AI mode state for this USER (not just room)
-    userAIModes.set(socket.userId, enabled);
-    socket.aiMode = enabled; // ✅ Also store on socket for quick access
-
-    console.log(
-      `🤖 AI Mode ${enabled ? "ENABLED" : "DISABLED"} for user ${
-        socket.user.username
-      } (${socket.userId})`
-    );
-
-    if (roomId) {
-      socket.join(roomId);
-      socket.to(roomId).emit("ai-mode-changed", {
-        enabled,
-        user: socket.user.username,
-        userId: socket.userId,
-        roomId,
-      });
-    }
-  });
 
   // ✅ Update the socket connection handler to restore AI mode state
   socket.on("join-room", async (roomId) => {
@@ -204,7 +153,6 @@ io.on("connection", (socket) => {
           },
           socket.userId
         );
-        console.log(`✅ Created new room: ${roomId} with name: ${roomSlug}`);
       }
 
       // ✅ Track users in room
@@ -218,12 +166,6 @@ io.on("connection", (socket) => {
       // Join the socket room
       socket.join(roomId);
       socket.currentRoom = roomId;
-
-      // ✅ Restore AI mode state for this user
-      socket.aiMode = userAIModes.get(socket.userId) || false;
-      console.log(
-        `🤖 Restored AI mode for ${socket.username}: ${socket.aiMode}`
-      );
 
       // In the getRoomMessages function or wherever you're fetching messages
       const messages = await messageService.getRoomMessages(roomId);
@@ -422,143 +364,138 @@ Message: "${firstMessageContent.slice(0, 300)}"`; // Use first 300 chars to save
       console.log(`📨 Processing message from ${socket.username}:`, {
         room: data.room,
         text: data.text.slice(0, 50),
-        skipAI: data.skipAI,
         optimisticId: data.optimisticId,
       });
 
-      // ✅ PARALLEL EXECUTION - DB save and AI response simultaneously
-      const promises = [];
-
-      // 1. Save message to database (async)
-      promises.push(
-        messageService.saveMessage({
-          content: data.text,
-          type: "TEXT",
-          authorId: socket.userId,
-          roomId: data.room,
-          replyToId: data.replyToId || null,
-        })
-      );
-
-      if (!data.skipAI) {
-        handleAIResponse(
-          data.room,
-          data.text,
-          socket.userId,
-          null,
-          data.replyToId
-        );
-      }
-
-      // 2. Trigger enhanced AI response if not skipped (async)
-      // if (!data.skipAI) {
-      //   console.log("🚀 ENHANCED AI TRIGGER - Frontend approved");
-      //   promises.push(handleAIResponse(data.room, data.text, socket.userId));
-      // } else {
-      //   console.log("🚫 AI response skipped by frontend decision");
-      // }
-
-      // 3. Wait for database save to complete
-      const [savedMessage] = await Promise.all(promises);
-
-      // ✅ Rest of your existing message broadcasting logic remains the same
-      const completeMessage = await prisma.message.findUnique({
-        where: { id: savedMessage.id },
-        include: {
-          author: { select: { id: true, username: true } },
-          replyTo: {
-            include: {
-              author: { select: { id: true, username: true } },
-            },
-          },
-        },
-      });
-
-      const messageData = {
-        id: completeMessage.id,
+      // ✅ STEP 1: Immediately broadcast the optimistic message to EVERYONE in the room.
+      const broadcastMessage = {
+        id: data.optimisticId, // Use the client's optimistic ID for now
         user: socket.username,
         userId: socket.userId,
         text: data.text,
-        timestamp: completeMessage.createdAt,
+        timestamp: new Date(), // Use server time for initial broadcast
         type: "TEXT",
-        replyTo: completeMessage.replyTo
-          ? {
-              id: completeMessage.replyTo.id,
-              content: completeMessage.replyTo.content,
-              authorId: completeMessage.replyTo.authorId,
-              user:
-                completeMessage.replyTo.author?.username ||
-                (completeMessage.replyTo.type === "AI_RESPONSE"
-                  ? "collab"
-                  : "Unknown"),
-              author: {
-                username:
-                  completeMessage.replyTo.author?.username ||
-                  (completeMessage.replyTo.type === "AI_RESPONSE"
-                    ? "collab"
-                    : "Unknown"),
-              },
-              isAI: completeMessage.replyTo.type === "AI_RESPONSE",
-            }
-          : null,
+        isAI: false,
+        // ✨ NEW: Use the reply object sent from the client
+        replyTo: data.replyToObject || null,
       };
 
-      socket.to(data.room).emit("message", messageData);
-      socket.emit("message-confirmed", {
-        optimisticId: data.optimisticId,
-        realId: completeMessage.id,
-        timestamp: completeMessage.createdAt,
-      });
+      // Broadcast to all clients in the room, including the sender.
+      // This ensures UI consistency for everyone.
+      io.to(data.room).emit("message", broadcastMessage);
+      console.log(
+        `🚀 Broadcasted optimistic message ${data.optimisticId} to room ${data.room}`
+      );
 
       setImmediate(async () => {
         try {
-          const currentRoom = await roomService.getRoomById(data.room);
+          const savedMessage = await messageService.saveMessage({
+            content: data.text,
+            type: "TEXT",
+            authorId: socket.userId,
+            roomId: data.room,
+            replyToId: data.replyToId || null,
+          });
 
-          // ✅ Check if the room is a "New Chat" and has exactly one user message
-          if (
-            currentRoom &&
-            (currentRoom.name === "New Chat" ||
-              currentRoom.name.includes("New Chat"))
-          ) {
-            const nonSystemMessages = await messageService.getRoomMessages(
+          // ✅ STEP 3: Broadcast the confirmation with the real ID and timestamp.
+          io.to(data.room).emit("message-confirmed", {
+            optimisticId: data.optimisticId,
+            realId: savedMessage.id,
+            timestamp: savedMessage.createdAt,
+          });
+
+          console.log(
+            `✅ Confirmed message ${data.optimisticId} with real ID ${savedMessage.id}`
+          );
+
+          // Handle AI response if needed
+          if (!data.skipAI) {
+            handleAIResponse(
               data.room,
-              1,
-              5
+              data.text,
+              socket.userId,
+              null,
+              data.replyToId,
+              [savedMessage]
+            );
+          }
+
+          const room = await roomService.getRoomById(data.room);
+          if (
+            room &&
+            (room.name === "New Chat" || room.name.includes("New Chat"))
+          ) {
+            // Check if this is the *first* user message in the room.
+            const messageCount = await messageService.getRoomMessageCount(
+              data.room,
+              "TEXT"
+            );
+            
+            console.log(
+              `[Smart Name Check] Room '${room.name}' is eligible for renaming.`
             );
 
-            // ✅ Trigger only on the very first non-system message
-            if (nonSystemMessages.length === 1) {
-              const firstMessageContent = nonSystemMessages[0].content;
+            if (messageCount === 1) {
+              console.log(
+                `[Smart Name Check] Triggering on first user message.`
+              );
 
-              // Call the new, simplified function
               const smartName = await generateSmartRoomName(
-                firstMessageContent,
+                savedMessage.content,
                 aiProvider
               );
 
               if (smartName) {
-                await prisma.room.update({
-                  where: { id: data.room },
-                  data: { name: smartName },
-                });
+                // Final check to prevent race conditions if it was somehow renamed already.
+                const finalCheckRoom = await roomService.getRoomById(data.room);
+                if (
+                  finalCheckRoom.name === "New Chat" ||
+                  finalCheckRoom.name.includes("New Chat")
+                ) {
+                  await prisma.room.update({
+                    where: { id: data.room },
+                    data: { name: smartName },
+                  });
 
-                io.to(data.room).emit("room-name-updated", {
-                  roomId: data.room,
-                  newName: smartName,
-                });
+                  console.log(
+                    `[Smart Name Success] Renamed room ${data.room} to "${smartName}"`
+                  );
+
+                  io.to(data.room).emit("room-name-updated", {
+                    roomId: data.room,
+                    newName: smartName,
+                  });
+                } else {
+                  console.log(
+                    `[Smart Name Skip] Room was already renamed to "${finalCheckRoom.name}".`
+                  );
+                }
+              } else {
+                console.log(
+                  "[Smart Name Check] AI did not return a valid name."
+                );
               }
+            } else {
+              console.log(
+                "[Smart Name Check] No user message found yet to generate a name from."
+              );
             }
           }
-        } catch (nameError) {
-          console.error("❌ Smart naming trigger error:", nameError);
+        } catch (dbError) {
+          console.error("❌ Background processing error:", dbError);
+          // Inform the original sender that their message failed
+          socket.emit("message-error", {
+            optimisticId: data.optimisticId,
+            error: "Failed to save message to the database.",
+          });
         }
       });
     } catch (error) {
-      console.error("❌ Enhanced message handler error:", error);
+      console.error("❌ Top-level message handler error:", error);
       if (data.optimisticId) {
         socket.emit("message-error", {
           optimisticId: data.optimisticId,
-          error: "Failed to save message",
+          error: "Failed to process message",
         });
       }
     }
@@ -594,8 +531,6 @@ Message: "${firstMessageContent.slice(0, 300)}"`; // Use first 300 chars to save
       if (userSockets.get(socket.userId).size === 0) {
         userSockets.delete(socket.userId);
         // ✅ Clean up AI mode state when user fully disconnects
-        userAIModes.delete(socket.userId);
-        console.log(`🧹 Cleaned up AI mode state for user ${socket.userId}`);
 
         // Remove user from room tracking and update count
         if (socket.currentRoom && roomUsers.has(socket.currentRoom)) {
@@ -682,7 +617,8 @@ Message: "${firstMessageContent.slice(0, 300)}"`; // Use first 300 chars to save
     userContext = null,
     requestingUserId = null,
     modelKey = null,
-    replyToId = null
+    replyToId = null,
+    newUserMessages = []
   ) {
     const messageId = uuidv4();
     let aiContent = "";
@@ -706,13 +642,17 @@ Message: "${firstMessageContent.slice(0, 300)}"`; // Use first 300 chars to save
           : new AIProvider(userPreferredModel);
 
       const contextWindow = currentAIProvider.getContextWindow();
+
+
       const recentMessages = await messageService.getRoomMessages(
         roomId,
         1,
         contextWindow + 5
       );
 
-      if (contextManager.shouldCreateContextSummary(recentMessages, roomId)) {
+      const allMessagesForContext = [...newUserMessages, ...recentMessages];
+
+      if (contextManager.shouldCreateContextSummary(allMessagesForContext, roomId)) {
         console.log("📝 Saving context summary...");
         await contextManager.createContextSummary(
           roomId,
@@ -739,7 +679,7 @@ Message: "${firstMessageContent.slice(0, 300)}"`; // Use first 300 chars to save
 
       // 🧩 Build context: user messages + single AI reply if applicable
       const enhancedContext = await buildEnhancedContext(
-        recentMessages,
+        allMessagesForContext,
         contextWindow,
         replyToId
       );
@@ -756,7 +696,7 @@ Message: "${firstMessageContent.slice(0, 300)}"`; // Use first 300 chars to save
         { username: requestingUser?.username }
       );
 
-      const immediateContext = recentMessages
+      const immediateContext = allMessagesForContext
         .filter((msg) => msg.type !== "SYSTEM")
         .slice(0, contextWindow)
         .reverse()
