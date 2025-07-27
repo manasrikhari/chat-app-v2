@@ -39,7 +39,7 @@ const userModelPreferences = new Map();
 
 const allowedOrigins = [
   "http://localhost:5173", // Your local React frontend
-  process.env.CORS_ORIGIN, // Your Vercel production URL will go here
+  "https://collab-psi-five.vercel.app/", // Your Vercel production URL will go here
 ].filter(Boolean); // This removes any empty/undefined values
 
 const corsOptions = {
