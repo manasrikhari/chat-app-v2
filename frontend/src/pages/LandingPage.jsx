@@ -12,6 +12,7 @@ import {
 import AnimatedHeroText from '../components/LandingPage/SplitIntroSection';
 
 const LandingPage = () => {
+    const [visible, setVisible] = useState(false);    
     const { isDarkMode, toggleTheme } = useTheme();
     const { isAuthenticated } = useAuth();
     const navigate = useNavigate();
@@ -19,6 +20,11 @@ const LandingPage = () => {
 
     const animatedHeroRef = useRef(null);
     const [showNavbar, setShowNavbar] = useState(false);
+
+    useEffect(() => {
+        const timer = setTimeout(() => setVisible(true), 300);
+        return () => clearTimeout(timer);
+    }, []);
 
 
     useEffect(() => {
@@ -152,7 +158,7 @@ const LandingPage = () => {
                     ref={animatedHeroRef}
                     className="min-h-screen flex flex-col items-center justify-center relative"
                 >
-                    <AnimatedHeroText isDarkMode={isDarkMode} />
+                    <AnimatedHeroText isDarkMode={isDarkMode} isVisible={visible} />
                     <motion.div
                         className="absolute bottom-20 left-1/2 transform -translate-x-1/2"
                         animate={{ y: [-6, 2, 0] }}

@@ -1,5 +1,5 @@
-import { useEffect, useState, useRef, useCallback, memo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useState, useRef, useCallback, memo, useMemo } from 'react';
+import { useParams, useNavigate, redirect } from 'react-router-dom';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
@@ -9,18 +9,11 @@ import {
     Moon,
     Users,
     Share,
-    Paperclip,
     ArrowUp,
     MessageCircleDashed,
     Sparkles,
-    Bot,
     BrainCircuit,
-    Brain,
-    Menu,
-    ChevronRight,
-    PanelLeftOpen,
     ChartNoAxesGantt,
-    MessageCircleQuestion,
     Lightbulb,
 } from 'lucide-react';
 import CodeBlock from '../components/ChatRoom/CodeBlock';
@@ -90,24 +83,14 @@ const ChatRoom = () => {
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
     const [roomError, setRoomError] = useState(null); // ✅ Add new state for room errors
     const [showFeatures, setShowFeatures] = useState(false);
+    const [onlineUsers, setOnlineUsers] = useState([]); // ✅ NEW: To store the list of users
+    const [showUserList, setShowUserList] = useState(false); // ✅ NEW: To toggle the popup visibility
 
     const { isDarkMode, toggleTheme } = useTheme();
     // const [isDarkMode, setIsDarkMode] = useState(false);
     // const toggleTheme = useCallback(() => {
     //     setIsDarkMode(prev => !prev);
     // }, []);
-
-
-    useEffect(() => {
-        const tourSeen = localStorage.getItem('hasSeenCollabTour');
-        if (!tourSeen) {
-            // Delay slightly to ensure all UI elements are rendered
-            const timer = setTimeout(() => {
-                startTour();
-            }, 1000); // 1-second delay
-            return () => clearTimeout(timer);
-        }
-    }, [startTour]);
 
 
     useEffect(() => {
@@ -211,9 +194,6 @@ const ChatRoom = () => {
 
     // Update the handleRoomSelect function (around line 850)
     const handleRoomSelect = useCallback((selectedRoomId) => {
-        console.log('🎯 Room selected:', selectedRoomId);
-        console.log('🎯 Current roomId:', roomId);
-
         // ✅ Don't reload if selecting the same room
         if (selectedRoomId === roomId) {
             console.log('🎯 Same room selected, ignoring');
@@ -222,6 +202,10 @@ const ChatRoom = () => {
 
         // ✅ Set loading state immediately
         setIsRoomLoading(true);
+        setRoomInfo({
+            name: 'Loading...', // Show this placeholder text immediately
+            memberCount: 0
+        });
 
         // ✅ Clear current state before switching
         setMessages([]);
@@ -244,13 +228,32 @@ const ChatRoom = () => {
         };
 
         navigateWithMinimumLoading();
-    }, [navigate, roomId]); // ✅ Add roomId to dependencies
+    }, [navigate, actualRoomId]); // ✅ Add roomId to dependencies
 
     const handleHome = useCallback(() => {
+        navigate('/');
+        setIsVirtualRoom(false);
+        setActualRoomId(null);
+        setMessages([]);
+        setStreamingMessage(null);
+        setErrorMessage('');
+        setRoomInfo(null);
+        setReplyTo(null);
+        setIsRoomLoading(false);
         navigate('/');
     }, [navigate]);
 
     const handleNewChat = useCallback(() => {
+        navigate('/chat');
+        setIsVirtualRoom(true);
+        setActualRoomId(null);
+        setMessages([]);
+        setStreamingMessage(null);
+        setErrorMessage('');
+        setRoomInfo(null);
+        setReplyTo(null);
+        setIsRoomLoading(false);
+        setAiMode(false);
         navigate('/chat');
     }, [navigate]);
 
@@ -395,8 +398,8 @@ const ChatRoom = () => {
         const resolveLoading = () => {
             if (!loadingResolved) {
                 loadingResolved = true;
-                setIsRoomLoading(false);
                 setLoadingState('loaded');
+                setIsRoomLoading(false);
                 console.log('✅ Room loading resolved');
             }
         };
@@ -522,6 +525,11 @@ const ChatRoom = () => {
             }
         });
 
+        newSocket.on('room-user-list', (data) => {
+            console.log('👥 Received user list:', data.users);
+            setOnlineUsers(data.users || []);
+        });
+
         // ✅ Handle room name updates
         newSocket.on('room-name-updated', (data) => {
             console.log('🏷️ Room name updated:', data);
@@ -632,55 +640,39 @@ const ChatRoom = () => {
         newSocket.on('message', (data) => {
             console.log('📨 Received message from other user:', data);
 
+            if (data.userId === user.id) {
+                return;
+            }
+
             setMessages(prev => {
-                // ✅ Simple duplicate check
+                // Prevent duplicates
                 const exists = prev.some(msg => msg.id === data.id);
                 if (exists) {
-                    console.log('🔄 Duplicate message ignored:', data.id);
+                    console.log('🔄 Duplicate broadcast message ignored:', data.id);
                     return prev;
                 }
-
-                console.log('✅ Adding new message from other user:', data.id);
-
-                // Only resolve loading for new messages from others
-                if (!loadingResolved) {
-                    resolveLoading();
-                }
-                return [...prev, data];
+                // Add the new message from another user
+                return [...prev, {
+                    ...data,
+                    isOptimistic: true // It's still optimistic until confirmed
+                }];
             });
         });
 
         // ✅ Handle confirmation that our message was saved to database
         newSocket.on('message-confirmed', (data) => {
-            console.log('✅ Message confirmed in database:', data);
-
+            console.log('✅ Message confirmed for everyone:', data);
             setMessages(prev => prev.map(msg =>
                 msg.id === data.optimisticId
                     ? {
                         ...msg,
                         id: data.realId, // Update with real database ID
                         timestamp: data.timestamp, // Update with real timestamp
-                        isOptimistic: false
+                        isOptimistic: false // Mark as confirmed
                     }
                     : msg
             ));
         });
-
-        // ✅ Keep the existing error handler
-        newSocket.on('message-error', (data) => {
-            console.error('❌ Message failed:', data);
-
-            // Remove the failed optimistic message
-            setMessages(prev => prev.filter(msg => msg.id !== data.optimisticId));
-
-            // Show error toast
-            setToast({
-                message: data.error || 'Failed to send message',
-                isVisible: true
-            });
-        });
-
-
 
 
         // ✅ Handle message errors - remove optimistic message on failure
@@ -758,6 +750,7 @@ const ChatRoom = () => {
             clearTimeout(loadingTimeout);
             loadingResolved = true; // Prevent any late resolves
             newSocket.off('room-user-count');
+            newSocket.off('room-user-list');
             newSocket.off('room-name-updated');
             newSocket.off('room-history');
             newSocket.off('message');
@@ -825,8 +818,13 @@ const ChatRoom = () => {
         }
     }, [roomId]);
 
+    const hasRealMessages = useMemo(() => {
+        // .some is efficient, it stops as soon as it finds one
+        return messages.some(msg => !msg.isSystem);
+    }, [messages]);
+
     // ✅ Update the welcome screen to show virtual room status
-    const showWelcomeScreen = messages.length === 0 && !streamingMessage && !roomError;
+    const showWelcomeScreen = !hasRealMessages && !streamingMessage && !roomError;
 
     const sendMessage = useCallback(async (e) => {
         e.preventDefault();
@@ -858,7 +856,7 @@ const ChatRoom = () => {
 
         // ✅ INSTANT AI TYPING INDICATOR - Show immediately if AI will respond
         if (willAIRespond) {
-            console.log('🤖 Showing AI typing indicator instantly');
+            setAiTyping(true);
             socket.emit('ai-start-typing', { room: actualRoomId || 'virtual' });
         }
 
@@ -878,13 +876,12 @@ const ChatRoom = () => {
             type: "TEXT",
             isAI: false,
             isSystem: false,
-            isOptimistic: true,
+            isOptimistic: true, // Mark as optimistic
             replyTo: replyTo ? {
                 id: replyTo.id,
-                content: replyTo.text,
-                authorId: replyTo.userId,
+                content: replyTo.text, // Use .text for consistency
                 user: replyTo.isAI ? "collab" : replyTo.user,
-                author: { username: replyTo.isAI ? "collab" : replyTo.user },
+                userId: replyTo.userId,
                 isAI: replyTo.isAI
             } : null,
         };
@@ -900,11 +897,12 @@ const ChatRoom = () => {
             text: messageText,
             timestamp: new Date(),
             replyToId: replyTo?.id || null,
+            replyToObject: optimisticMessage.replyTo,
             optimisticId: optimisticMessage.id,
             skipAI: !willAIRespond // ✅ Tell server to skip AI processing if not needed
         });
 
-    }, [input, socket, isVirtualRoom, actualRoomId, createRoomIfNeeded, replyTo, user?.id, aiMode]);
+    }, [input, socket, isVirtualRoom, actualRoomId, createRoomIfNeeded, replyTo, user, aiMode]);
 
 
     // ✅ Manual AI trigger
@@ -958,9 +956,12 @@ const ChatRoom = () => {
     }, [logout, navigate]);
 
     // ✅ Sort messages by timestamp
-    const sortedMessages = [...messages].sort((a, b) =>
-        new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-    );
+    const sortedMessages = useMemo(() => {
+        return [...messages].sort((a, b) =>
+            new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+        )
+    }, [messages]);
+
 
     // ✅ Temporary debugging - add this and check console
     useEffect(() => {
@@ -985,7 +986,9 @@ const ChatRoom = () => {
                 {/* Model Toggle Button */}
                 <button
                     data-tour-id="model-selector"
-                    onClick={() => setModelSelectorOpen(!modelSelectorOpen)}
+                    onMouseEnter={() => setModelSelectorOpen(true)}
+                    onMouseLeave={() => setModelSelectorOpen(false)}
+                    // onClick={() => setModelSelectorOpen(!modelSelectorOpen)}
                     className={`
           p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2
           ${isDarkMode
@@ -1006,6 +1009,8 @@ const ChatRoom = () => {
                 <AnimatePresence>
                     {modelSelectorOpen && (
                         <motion.div
+                            onMouseEnter={() => setModelSelectorOpen(true)}
+                            onMouseLeave={() => setModelSelectorOpen(false)}
                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
@@ -1128,7 +1133,7 @@ const ChatRoom = () => {
                             <div className="flex items-center space-x-4 min-w-0">
                                 <div className="min-w-0">
                                     <h1 className="font-semibold text-gray-900 dark:text-white text-lg truncate">
-                                        {isVirtualRoom ? 'New Chat' : (roomInfo?.name || `Room ${actualRoomId}`)}
+                                        {isVirtualRoom ? 'New Chat' : (roomInfo?.name || 'Loading...')}
                                     </h1>
                                     <div className="flex items-center space-x-4 mt-1 text-gray-500 dark:text-gray-400 text-sm">
                                         <span className="flex items-center space-x-1">
@@ -1144,10 +1149,40 @@ const ChatRoom = () => {
                                             false
                                         ) : (
                                             roomInfo?.memberCount !== undefined && (
-                                                <span className="flex items-center space-x-1">
-                                                    <Users size={14} />
-                                                    <span>{roomInfo.memberCount} member{roomInfo.memberCount !== 1 ? 's' : ''}</span>
-                                                </span>
+                                                <>
+                                                    <span
+                                                        className="flex items-center space-x-1"
+                                                        onMouseEnter={() => setShowUserList(true)}
+                                                        onMouseLeave={() => setShowUserList(false)}>
+                                                        <Users size={14} />
+                                                        <span>{roomInfo.memberCount} member{roomInfo.memberCount !== 1 ? 's' : ''}</span>
+                                                    </span>
+                                                    <AnimatePresence>
+                                                        {showUserList && onlineUsers.length > 0 && (
+                                                            <motion.div
+                                                                initial={{ opacity: 0, y: -10 }}
+                                                                animate={{ opacity: 1, y: 0 }}
+                                                                exit={{ opacity: 0, y: -10 }}
+                                                                transition={{ duration: 0.2, ease: "easeInOut" }}
+                                                                className="absolute top-full mt-1 w-48 bg-white dark:bg-gray-950 border border-gray-200 dark:border-gray-700 shadow-xl z-50"
+                                                                onMouseEnter={() => setShowUserList(true)} // Keep it open when moving mouse to the list
+                                                                onMouseLeave={() => setShowUserList(false)}
+                                                            >
+                                                                <div className="p-2 text-sm font-semibold text-gray-700 dark:text-gray-200 border-b border-gray-200 dark:border-gray-700">
+                                                                    Online Now
+                                                                </div>
+                                                                <ul className="py-1 max-h-60 overflow-y-auto">
+                                                                    {onlineUsers.map((name, index) => (
+                                                                        <li key={index} className="flex items-center px-3 py-1.5 text-gray-600 dark:text-gray-300">
+                                                                            <span className="w-2 h-2 bg-green-500 rounded-full mr-2.5"></span>
+                                                                            {name}
+                                                                        </li>
+                                                                    ))}
+                                                                </ul>
+                                                            </motion.div>
+                                                        )}
+                                                    </AnimatePresence>
+                                                </>
                                             )
                                         )}
                                         {aiMode && (
@@ -1164,6 +1199,7 @@ const ChatRoom = () => {
                                                     </>}
                                             </span>
                                         )}
+
                                     </div>
                                 </div>
                             </div>
@@ -1364,7 +1400,6 @@ const ChatRoom = () => {
 
                         {!errorMessage && (
                             <>
-
                                 <div className="px-4 pb-1 md:pb-3 pt-2">
                                     <div className="max-w-4xl mx-auto">
                                         <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
@@ -1434,11 +1469,12 @@ const ChatRoom = () => {
                                                                 model={currentModel}
                                                             />
                                                         </div>
-                                                        
+
                                                     </div>
 
 
                                                     <div className="flex items-center gap-2">
+                                                        {!showWelcomeScreen &&
                                                             <button
                                                                 onClick={() => setShowFeatures(true)}
                                                                 className={`p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2 ${isDarkMode ? 'hover:bg-gray-600 text-gray-200'
@@ -1447,8 +1483,8 @@ const ChatRoom = () => {
                                                                 `}
                                                                 title='How it works?'>
                                                                 <Lightbulb size={20} />
-                                                            </button>
-                                                        
+                                                            </button>}
+
                                                         <button
                                                             onClick={sendMessage}
                                                             disabled={!input.trim() || !socket || connectionStatus !== 'Connected'}
@@ -1461,7 +1497,7 @@ const ChatRoom = () => {
                                                             <ArrowUp size={18} />
                                                         </button>
                                                     </div>
-                                                        <FeatureModal isOpen={showFeatures} onClose={() => setShowFeatures(false)} />
+                                                    <FeatureModal isOpen={showFeatures} onClose={() => setShowFeatures(false)} />
                                                 </div>
                                             </div>
                                         </div>

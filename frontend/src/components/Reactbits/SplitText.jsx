@@ -14,138 +14,91 @@ const SplitText = ({
     splitType = "chars",
     from = { opacity: 0, y: 40 },
     to = { opacity: 1, y: 0 },
-    threshold = 0.1,
-    rootMargin = "-100px",
     textAlign = "center",
     onLetterAnimationComplete,
 }) => {
     const ref = useRef(null);
-    const animationCompletedRef = useRef(false);
-    const scrollTriggerRef = useRef(null);
+    const splitterRef = useRef(null);
 
     useEffect(() => {
-        if (typeof window === "undefined" || !ref.current || !text) return;
+        if (!ref.current || typeof window === "undefined") return;
 
         const el = ref.current;
+        el.innerText = text;
+        el.style.opacity = 0;
 
-        animationCompletedRef.current = false;
+        const animate = () => {
+            // Revert previous split if any
+            if (splitterRef.current) {
+                splitterRef.current.revert();
+            }
 
-        const absoluteLines = splitType === "lines";
-        if (absoluteLines) el.style.position = "relative";
-
-        let splitter;
-        try {
-            splitter = new GSAPSplitText(el, {
-                type: splitType,
-                absolute: absoluteLines,
-                linesClass: "split-line",
-            });
-        } catch (error) {
-            console.error("Failed to create SplitText:", error);
-            return;
-        }
-
-        let targets;
-        switch (splitType) {
-            case "lines":
-                targets = splitter.lines;
-                break;
-            case "words":
-                targets = splitter.words;
-                break;
-            case "chars":
-                targets = splitter.chars;
-                break;
-            default:
-                targets = splitter.chars;
-        }
-
-        if (!targets || targets.length === 0) {
-            console.warn("No targets found for SplitText animation");
-            splitter.revert();
-            return;
-        }
-
-        targets.forEach((t) => {
-            t.style.willChange = "transform, opacity";
-        });
-
-        const startPct = (1 - threshold) * 100;
-        const marginMatch = /^(-?\d+(?:\.\d+)?)(px|em|rem|%)?$/.exec(rootMargin);
-        const marginValue = marginMatch ? parseFloat(marginMatch[1]) : 0;
-        const marginUnit = marginMatch ? (marginMatch[2] || "px") : "px";
-        const sign = marginValue < 0 ? `-=${Math.abs(marginValue)}${marginUnit}` : `+=${marginValue}${marginUnit}`;
-        const start = `top ${startPct}%${sign}`;
-
-        const tl = gsap.timeline({
-            scrollTrigger: {
-                trigger: el,
-                start,
-                toggleActions: "play none none none",
-                once: true,
-                onToggle: (self) => {
-                    scrollTriggerRef.current = self;
-                },
-            },
-            smoothChildTiming: true,
-            onComplete: () => {
-                animationCompletedRef.current = true;
-                gsap.set(targets, {
-                    ...to,
-                    clearProps: "willChange",
-                    immediateRender: true,
+            let splitter;
+            try {
+                splitter = new GSAPSplitText(el, {
+                    type: splitType,
+                    linesClass: "split-line",
                 });
-                onLetterAnimationComplete?.();
-            },
-        });
+                splitterRef.current = splitter;
+            } catch (e) {
+                console.error("GSAP SplitText error:", e);
+                return;
+            }
 
-        tl.set(targets, { ...from, immediateRender: false, force3D: true });
-        tl.to(targets, {
-            ...to,
-            duration,
-            ease,
-            stagger: delay / 1000,
-            force3D: true,
+            const targets =
+                splitType === "lines"
+                    ? splitter.lines
+                    : splitType === "words"
+                        ? splitter.words
+                        : splitter.chars;
+
+            gsap.set(targets, from);
+
+            gsap.to(targets, {
+                ...to,
+                delay: 0.1,
+                duration,
+                ease,
+                stagger: delay / 1000,
+                onStart: () => {
+                    el.style.opacity = 1;
+                },
+                onComplete: () => {
+                    splitter.revert(); // revert only after animation if needed
+                    splitterRef.current = null;
+                    onLetterAnimationComplete?.();
+                },
+            });
+        };
+
+        const st = ScrollTrigger.create({
+            trigger: el,
+            start: "top 80%",
+            onEnter: animate,
+            onEnterBack: animate,
+            toggleActions: "play none none none",
         });
 
         return () => {
-            tl.kill();
-            if (scrollTriggerRef.current) {
-                scrollTriggerRef.current.kill();
-                scrollTriggerRef.current = null;
-            }
-            gsap.killTweensOf(targets);
-            if (splitter) {
-                splitter.revert();
-            }
+            st.kill();
+            if (splitterRef.current) splitterRef.current.revert();
         };
-    }, [
-        text,
-        delay,
-        duration,
-        ease,
-        splitType,
-        from,
-        to,
-        threshold,
-        rootMargin,
-        onLetterAnimationComplete,
-    ]);
+    }, [text]);
 
     return (
         <p
             ref={ref}
-            className={`split-parent ${className}`}
+            className={className}
             style={{
+                opacity: 0,
                 textAlign,
                 overflow: "hidden",
                 display: "inline-block",
                 whiteSpace: "normal",
                 wordWrap: "break-word",
+                willChange: "opacity, transform", // extra smoothness
             }}
-        >
-            {text}
-        </p>
+        />
     );
 };
 

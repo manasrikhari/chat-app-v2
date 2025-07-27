@@ -271,3 +271,19 @@
     scrollbar-width: none;
   }
 }
+
+.split-text {
+  visibility: hidden;
+}
+
+.split-text.animate {
+  visibility: visible;
+}
+
+.split-parent {
+  visibility: hidden;
+}
+
+.split-parent.gsap-visible {
+  visibility: visible;
+}
