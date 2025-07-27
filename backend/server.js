@@ -39,12 +39,11 @@ const userModelPreferences = new Map();
 
 const allowedOrigins = [
   "http://localhost:5173", // Your local React frontend
-  "https://collab-psi-five.vercel.app/", // Your Vercel production URL will go here
+  "https://collab-psi-five.vercel.app", // Your Vercel production URL will go here
 ].filter(Boolean); // This removes any empty/undefined values
 
 const corsOptions = {
   origin: function (origin, callback) {
-    // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin || allowedOrigins.indexOf(origin) !== -1) {
       callback(null, true);
     } else {
