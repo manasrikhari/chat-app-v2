@@ -5,7 +5,6 @@ import LandingPage from './pages/LandingPage'
 import Home from './pages/Home'
 import ChatRoom from './pages/ChatRoom'
 import Login from './pages/Login'
-import Dashboard from './pages/Dashboard'
 import AuthSuccess from './pages/AuthSuccess'
 import { ThemeProvider } from './context/ThemeContext'
 import NotFoundPage from './pages/NotFoundPage'
@@ -51,14 +50,6 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <Home />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedRoute>
-                    <Dashboard />
                   </ProtectedRoute>
                 }
               />
