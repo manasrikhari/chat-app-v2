@@ -84,6 +84,17 @@ app.use(passport.session());
 // Add preflight handler for all routes
 app.options("*", cors());
 
+app.enable("trust proxy"); // 🛡️ Tells Express it's behind Heroku's proxy
+
+app.use((req, res, next) => {
+  if (req.secure || req.headers["x-forwarded-proto"] === "https") {
+    return next();
+  }
+  // Force redirect to HTTPS
+  res.redirect("https://" + req.headers.host + req.url);
+});
+
+
 // Add a test route to verify CORS
 app.get("/api/test", (req, res) => {
   res.json({
