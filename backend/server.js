@@ -9,7 +9,6 @@ const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = require("./config/jwt");
 const cookieParser = require("cookie-parser");
 const cookie = require("cookie");
-const passport = require("./config/passport");
 
 // Import services
 const {
@@ -65,6 +64,7 @@ const io = new Server(server, {
 // Middleware
 app.use(cookieParser());
 
+const passport = require("./config/passport");
 const session = require("express-session");
 
 app.use(
@@ -73,6 +73,8 @@ app.use(
     resave: false,
     saveUninitialized: false,
     cookie: {
+      secure: true, // ⚠️ Must be true in production with HTTPS
+      sameSite: "none", // ✅ this is crucial for cross-site cookie handling
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       maxAge: 1000 * 60 * 60 * 24,
