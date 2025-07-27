@@ -9,7 +9,6 @@ const jwt = require("jsonwebtoken");
 const { JWT_SECRET } = require("./config/jwt");
 const cookieParser = require("cookie-parser");
 const cookie = require("cookie");
-const session = require("express-session");
 const passport = require("./config/passport");
 
 // Import services
@@ -64,10 +63,19 @@ const io = new Server(server, {
 
 // Middleware
 app.use(cookieParser());
+
+const session = require("express-session");
+
 app.use(
-  cors({
-    origin: process.env.FRONTEND_URL,
-    credentials: true, // allow HttpOnly cookies to be sent
+  session({
+    secret: process.env.SESSION_SECRET || "collab-secret",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 1000 * 60 * 60 * 24,
+    },
   })
 );
 

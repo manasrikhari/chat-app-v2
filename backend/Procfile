@@ -1,2 +1,2 @@
-release: npx prisma migrate deploy --schema ./backend/prisma/schema.prisma
-web: node server.js
+release: npx prisma migrate deploy --schema=./backend/prisma/schema.prisma
+web: node backend/server.js
