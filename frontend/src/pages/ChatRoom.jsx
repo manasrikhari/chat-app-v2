@@ -4,6 +4,7 @@ import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../context/AuthContext';
+import { API_BASE_URL } from "./config/api"
 import {
     Sun,
     Moon,
@@ -92,7 +93,6 @@ const ChatRoom = () => {
     //     setIsDarkMode(prev => !prev);
     // }, []);
 
-    const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
     const SOCKET_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
 
@@ -113,7 +113,7 @@ const ChatRoom = () => {
         setRoomCreating(true);
 
         try {
-            const response = await fetch(`${API_URL}/api/rooms/create`, {
+            const response = await fetch(`${API_BASE_URL}/api/rooms/create`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -160,7 +160,7 @@ const ChatRoom = () => {
     const fetchUserRooms = useCallback(async () => {
         try {
             setSidebarRoomsLoading(true);
-            const response = await fetch(`${API_URL}/api/user/rooms`, {
+            const response = await fetch(`${API_BASE_URL}/api/user/rooms`, {
                 credentials: 'include',
             });
 
