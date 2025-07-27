@@ -92,6 +92,9 @@ const ChatRoom = () => {
     //     setIsDarkMode(prev => !prev);
     // }, []);
 
+    const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+    const SOCKET_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
+
 
     useEffect(() => {
         const textarea = textareaRef.current;
@@ -110,7 +113,7 @@ const ChatRoom = () => {
         setRoomCreating(true);
 
         try {
-            const response = await fetch('http://localhost:3000/api/rooms/create', {
+            const response = await fetch(`${API_URL}/api/rooms/create`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -157,7 +160,7 @@ const ChatRoom = () => {
     const fetchUserRooms = useCallback(async () => {
         try {
             setSidebarRoomsLoading(true);
-            const response = await fetch('http://localhost:3000/api/user/rooms', {
+            const response = await fetch(`${API_URL}/api/user/rooms`, {
                 credentials: 'include',
             });
 
@@ -380,8 +383,7 @@ const ChatRoom = () => {
 
         console.log('🔌 Setting up socket connection for room:', roomId);
 
-        const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-        const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3000';
+        
 
         const newSocket = io(SOCKET_URL, {
             withCredentials: true,
