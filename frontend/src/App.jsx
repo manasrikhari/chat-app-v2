@@ -8,6 +8,7 @@ import Login from './pages/Login'
 import AuthSuccess from './pages/AuthSuccess'
 import { ThemeProvider } from './context/ThemeContext'
 import NotFoundPage from './pages/NotFoundPage'
+import { useEffect } from 'react'
 
 function App() {
 
@@ -20,7 +21,7 @@ function App() {
     window.addEventListener('resize', setVh);
     return () => window.removeEventListener('resize', setVh);
   }, []);
-  
+
   return (
     <ThemeProvider>
 
