@@ -1,0 +1,18 @@
+{
+    "name": "collab",
+    "version": "1.0.0",
+    "description": "Root configuration for Heroku deployment",
+    "scripts": {
+        "start": "node backend/server.js",
+        "heroku-postbuild": "cd backend && npm install"
+    },
+    "cacheDirectories": [
+        "backend/node_modules"
+    ],
+    "engines": {
+        "node": "24.3.0"
+    },
+    "dependencies": {
+        "express": "^4.19.2"
+    }
+}
