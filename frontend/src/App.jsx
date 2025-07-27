@@ -8,20 +8,8 @@ import Login from './pages/Login'
 import AuthSuccess from './pages/AuthSuccess'
 import { ThemeProvider } from './context/ThemeContext'
 import NotFoundPage from './pages/NotFoundPage'
-import { useEffect } from 'react'
 
 function App() {
-
-  useEffect(() => {
-    const setVh = () => {
-      document.documentElement.style.setProperty('--vh', `${window.innerHeight * 0.01}px`);
-    };
-
-    setVh();
-    window.addEventListener('resize', setVh);
-    return () => window.removeEventListener('resize', setVh);
-  }, []);
-
   return (
     <ThemeProvider>
 
