@@ -40,7 +40,6 @@ const userModelPreferences = new Map();
 
 const allowedOrigins = [
   "http://localhost:5173", // Your local React frontend
-  "http://localhost:3000", // Alternative local frontend
   process.env.CORS_ORIGIN, // Your Vercel production URL will go here
 ].filter(Boolean); // This removes any empty/undefined values
 
@@ -69,15 +68,6 @@ app.use(
   cors({
     origin: process.env.FRONTEND_URL,
     credentials: true, // allow HttpOnly cookies to be sent
-  })
-);
-
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    cookie: { secure: process.env.NODE_ENV === "production" },
   })
 );
 
@@ -1089,6 +1079,7 @@ app.post("/api/rooms/:roomId/join", async (req, res) => {
 });
 
 if (process.env.NODE_ENV !== "production") {
+  console.log("🔧 Registering debug routes...");
   // ✅ DEBUG: Also add this temporary route to check what's in your database
   app.get("/debug/rooms", async (req, res) => {
     try {
@@ -1159,7 +1150,6 @@ if (process.env.NODE_ENV !== "production") {
       });
     }
   });
-
   // ✅ Add this debug route to test smart naming manually
   app.post("/debug/test-naming/:roomId", async (req, res) => {
     try {
@@ -1206,7 +1196,6 @@ if (process.env.NODE_ENV !== "production") {
       });
     }
   });
-
   // Debug route to view conversation contexts
   app.get("/debug/context/:roomId", async (req, res) => {
     try {
@@ -1242,7 +1231,6 @@ if (process.env.NODE_ENV !== "production") {
       });
     }
   });
-
   // Test context creation manually
   app.post("/debug/create-context/:roomId", async (req, res) => {
     try {
@@ -1291,8 +1279,8 @@ async function startServer() {
     const PORT = process.env.PORT || 3000;
     server.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
-      // ✅ FIX: The log now reflects the correct URL for testing
-      console.log(`📊 Health check available`);
+    // ✅ FIX: The log now reflects the correct URL for testing
+    console.log(`📊 Health check available`);
     });
   } catch (error) {
     console.error("❌ Failed to start server:", error);

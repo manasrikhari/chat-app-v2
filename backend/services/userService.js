@@ -1,4 +1,3 @@
-const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const { prisma } = require("./database");
 const { JWT_SECRET } = require("../config/jwt");

@@ -1151,7 +1151,7 @@ const ChatRoom = () => {
                                             roomInfo?.memberCount !== undefined && (
                                                 <>
                                                     <span
-                                                        className="flex items-center space-x-1"
+                                                        className="cursor-pointer flex items-center space-x-1"
                                                         onMouseEnter={() => setShowUserList(true)}
                                                         onMouseLeave={() => setShowUserList(false)}>
                                                         <Users size={14} />
