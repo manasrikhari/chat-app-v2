@@ -4,7 +4,7 @@ import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../context/AuthContext';
-import { API_BASE_URL } from "./config/api"
+import { API_BASE_URL } from "../config/api"
 import {
     Sun,
     Moon,
