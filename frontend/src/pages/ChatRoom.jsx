@@ -213,9 +213,9 @@ const ChatRoom = () => {
     }, [fetchUserRooms]);
 
     // ✅ Utility functions
-    const scrollToBottom = useCallback(() => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, []);
+    // const scrollToBottom = useCallback(() => {
+    //     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    // }, []);
 
     const formatTimestamp = useCallback((timestamp) => {
         const date = new Date(timestamp);
@@ -403,9 +403,9 @@ const ChatRoom = () => {
     }, [isDarkMode]);
 
     // ✅ Auto-scroll when messages change
-    useEffect(() => {
-        scrollToBottom();
-    }, [messages.length, streamingMessage, replyTo, typingUsers, aiTyping]);
+    // useEffect(() => {
+    //     scrollToBottom();
+    // }, [messages.length, streamingMessage, replyTo, typingUsers, aiTyping]);
 
     // Update the socket connection useEffect
     useEffect(() => {
