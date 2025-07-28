@@ -1,5 +1,5 @@
 import { useState, memo, useEffect } from "react";
-import { MessageCircleDashed, MoreVertical, Reply } from "lucide-react";
+import { Forward, MessageCircleDashed, MoreVertical, Reply } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
 import ContextMenu from "./ContextMenu";
 import { motion, useMotionValue, animate } from "framer-motion";
@@ -214,14 +214,14 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                     <ReactMarkdown components=
                                         {{
                                             ...markdownComponents,
-                                        a: ({ node, ...props }) => (
-                                            <a
-                                                {...props}
-                                                className="text-blue-300 dark:text-blue-400 underline pointer-events-auto"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                            />
-                                        ),
+                                            a: ({ node, ...props }) => (
+                                                <a
+                                                    {...props}
+                                                    className="text-blue-300 dark:text-blue-400 underline pointer-events-auto"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                />
+                                            ),
                                             p: ({ children }) => (
                                                 <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
                                                     {children}
@@ -342,8 +342,10 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                             onClick={() => onReply && onReply(msg)}
                             className={`${isMobile ? (isDragging ? "opacity-70" : "opacity-0") : "opacity-0 group-hover:opacity-70 hover:opacity-100"} transition-opacity p-1.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700`}
                             style={{ alignSelf: "center" }}
-                        >
-                            <Reply size={18} className="text-black dark:text-white" />
+                        > {isMobile ?
+                            <Forward size={18} className="text-black dark:text-white" />
+                            :
+                            <Reply size={18} className="text-black dark:text-white" />}
                         </button>
                     )}
                 </motion.div>
