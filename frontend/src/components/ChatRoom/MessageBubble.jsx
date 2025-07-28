@@ -12,6 +12,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     const [contextMenu, setContextMenu] = useState({ isOpen: false, position: { x: 0, y: 0 } });
     const [copied, setCopied] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
 
 
     // Framer Motion hooks for swipe-to-reply gesture
@@ -93,10 +94,16 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                     className={`flex items-start gap-2 ${isMobile ? 'touch-pan-y' : ''}`}
                     drag={isMobile ? "x" : false}
                     dragConstraints={isMobile ? { left: 0, right: 0 } : undefined}
-                    onDragEnd={isMobile ? handleDragEnd : undefined}
                     style={{ x }}
                     animate={{ x: 0 }}
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                    onDragStart={() => isMobile && setIsDragging(true)}
+                    onDragEnd={(event, info) => {
+                        if (isMobile) {
+                            setIsDragging(false);
+                            handleDragEnd(event, info);
+                        }
+                    }}
                 >
 
 
@@ -205,7 +212,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
 
 
                             {/* Message content */}
-                            <div className={`${isMobile ? "select-none" : "select-text"} break-words text-sm overflow-x-auto`}>
+                            <div className={`${isMobile ? "select-none" : "select-text"} ${isDragging ? 'pointer-events-none' : ''} break-words text-sm overflow-x-auto`}>
                                 {isAI ? (
                                     <ReactMarkdown components=
                                         {{
