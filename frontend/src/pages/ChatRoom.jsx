@@ -46,7 +46,7 @@ if (typeof document !== 'undefined') {
 
 const ChatRoom = () => {
     const messagesEndRef = useRef(null);
-    const messagesContainerRef = useRef < HTMLDivElement > (null);
+    const messagesContainerRef = useRef(null);
     const textareaRef = useRef(null);
     const appContainerRef = useRef(null);
     const { roomId } = useParams();
