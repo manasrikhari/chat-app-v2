@@ -1,4 +1,4 @@
-import { useState, memo } from "react";
+import { useState, memo, useEffect } from "react";
 import { MessageCircleDashed, MoreVertical, Reply } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
 import ContextMenu from "./ContextMenu";
@@ -10,11 +10,17 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     const isSystem = msg.isSystem;
     const [contextMenu, setContextMenu] = useState({ isOpen: false, position: { x: 0, y: 0 } });
     const [copied, setCopied] = useState(false);
+    const [isMobile, setIsMobile] = useState(false);
 
     // ✅ Framer Motion hooks for swipe-to-reply gesture
     const x = useMotionValue(0);
 
-    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+    useEffect(() => {
+        const checkMobile = () => setIsMobile(window.innerWidth < 768);
+        checkMobile();
+        window.addEventListener("resize", checkMobile);
+        return () => window.removeEventListener("resize", checkMobile);
+    }, []);
 
     const handleDragEnd = (event, info) => {
         // Trigger reply if swiped far enough
@@ -119,12 +125,22 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                     ? 'bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200'
                                     : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
                             }
-          `} style={{ x }}
-                        drag="x"
-                        dragConstraints={{ left: 0, right: 0 }}
-                        onDragEnd={handleDragEnd}
-                        
+          `} 
+                        // style={{ x }}
+                        // drag="x"
+                        // dragConstraints={{ left: 0, right: 0 }}
+                        // onDragEnd={handleDragEnd}
                     >
+                        <motion.div
+                            className="absolute inset-0 z-0"
+                            drag="x"
+                            dragConstraints={{ left: 0, right: 0 }}
+                            onDragEnd={handleDragEnd}
+                            style={{ x }}
+                            animate={{ x: 0 }}
+                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                        />
+                        <div className="relative z-10">
                         {/* Sender name inside bubble only for AI and other users */}
                         {(!isCurrentUser && !isSystem) && (
                             <div className={`
@@ -185,7 +201,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                         )}
 
                         {/* Message content */}
-                        <div className="pointer-events-none md:pointer-events-auto break-words text-sm overflow-x-auto">
+                            <div className={`${isMobile ? "select-none pointer-events-none" : "select-text pointer-events-auto"} break-words text-sm overflow-x-auto`}>
                             {isAI ? (
                                 <ReactMarkdown components=
                                     {{
@@ -300,6 +316,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                         >
                             <MoreVertical size={14} className='text-gray-500' />
                         </button>
+                        </div>
                     </div>
                     {/* Reply button for other users and AI, right side of bubble, visible only on hover */}
                     {(!isCurrentUser && !isSystem) && (
