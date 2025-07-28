@@ -31,10 +31,9 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     };
 
     const handleDragEnd = (event, info) => {
+        setIsDragging(false);
         const swipeThreshold = isCurrentUser ? -60 : 60;
         const swipeCondition = isCurrentUser ? info.offset.x < swipeThreshold : info.offset.x > swipeThreshold;
-
-
         if (isMobile && swipeCondition) {
             onReply(msg);
         }
