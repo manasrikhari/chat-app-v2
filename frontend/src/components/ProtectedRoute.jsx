@@ -19,7 +19,7 @@ const ProtectedRoute = ({ children }) => {
 
     if (isLoading) {
         return (
-            <div className="min-h-dvh flex items-center justify-center dark:[#0a0a0a]/80">
+            <div className="min-h-dvh flex items-center justify-center dark:bg-[#0a0a0a]/80">
                 <LoadingAnimation isDarkMode={isDarkMode} />
             </div>
         );
