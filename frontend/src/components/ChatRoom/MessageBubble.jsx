@@ -71,14 +71,14 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
 
                 <motion.div
                     className="z-10 w-full gap-2 flex justify-start"
-                    drag="x"
-                    dragConstraints={{ left: 0, right: 0 }}
-                    onDragEnd={handleDragEnd}
-                    // style={{ x }}
-                    style={{
-                        x,
-                        justifyContent: isCurrentUser ? 'flex-end' : 'flex-start',
-                    }}
+                    {...(isMobile ? {
+                        drag: "x",
+                        dragConstraints: { left: 0, right: 0 },
+                        onDragEnd: handleDragEnd,
+                        style: { x, justifyContent: isCurrentUser ? 'flex-end' : 'flex-start' }
+                    } : {
+                        style: { justifyContent: isCurrentUser ? 'flex-end' : 'flex-start' }
+                    })}
                 >
 
                     {/* Show avatar and name only for AI and other users */}
@@ -120,9 +120,6 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                     : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
                             }
           `} style={{ x }}
-                        drag="x"
-                        dragConstraints={{ left: 0, right: 0 }}
-                        onDragEnd={handleDragEnd}
                     >
                         {/* Sender name inside bubble only for AI and other users */}
                         {(!isCurrentUser && !isSystem) && (
@@ -265,11 +262,11 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                             </td>
                                         )
                                     }}>
-                                    <span className="md:select-text">{msg.text}</span>
+                                    {msg.text}
                                 </ReactMarkdown>
                             ) : (
                                 <div className="whitespace-pre-wrap pr-4">
-                                    <span className="md:select-text">{msg.text}</span>
+                                    {msg.text}
                                 </div>
                             )}
                         </div>

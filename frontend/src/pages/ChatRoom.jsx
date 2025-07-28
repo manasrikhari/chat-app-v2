@@ -1089,6 +1089,10 @@ const ChatRoom = () => {
         };
     }, [modelSelectorOpen]);
 
+    useEffect(() => {
+        textareaRef.current?.focus();
+    }, [aiMode]);
+
     return (
 
 
@@ -1471,9 +1475,6 @@ const ChatRoom = () => {
                                                                 label="collab"
                                                                 size="sm"
                                                                 model={currentModel}
-
-                                                                onClick={() => textareaRef.current?.focus()}
-
                                                             />
                                                         </div>
 
