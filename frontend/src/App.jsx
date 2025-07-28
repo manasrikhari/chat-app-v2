@@ -15,7 +15,7 @@ function App() {
 
       <AuthProvider>
         <BrowserRouter>
-          <div className="bg-gray-50 dark:bg-gray-950 min-h-screen ">
+          <div className="bg-gray-50 dark:bg-gray-950 min-h-dvh ">
             <Routes>
               {/* ✅ Landing page as root */}
               <Route path="/" element={<LandingPage />} />

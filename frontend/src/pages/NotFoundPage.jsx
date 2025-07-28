@@ -3,7 +3,7 @@ import { ArrowRight, MessageCircleDashed } from 'lucide-react';
 
 const NotFoundPage = () => {
     return (
-        <div className="lowercase flex flex-col items-center justify-center min-h-screen bg-gray-50 dark:bg-[#0a0a0a] text-center">
+        <div className="lowercase flex flex-col items-center justify-center min-h-dvh bg-gray-50 dark:bg-[#0a0a0a] text-center">
             <MessageCircleDashed size={80} className="text-black dark:text-white mb-4 animate-bounce" />
             <h1 class="bg-gradient-to-r text-[64px] font-bold from-green-400 to-blue-800 bg-clip-text text-transparent">404</h1>
             <h2 className="text-3xl font-bold text-black dark:text-white mb-4">Page Not Found</h2>

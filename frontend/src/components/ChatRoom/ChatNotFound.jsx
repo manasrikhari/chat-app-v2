@@ -3,7 +3,7 @@ import { ArrowRight, MessageCircleDashed, MessageCircleOff } from 'lucide-react'
 
 const ChatNotFound = () => {
     return (
-        <div className="lowercase flex flex-col my-auto min-h-screen pb-12 items-center justify-center bg-gray-50 dark:bg-[#0a0a0a] text-center">
+        <div className="lowercase flex flex-col my-auto min-h-dvh pb-12 items-center justify-center bg-gray-50 dark:bg-[#0a0a0a] text-center">
             <MessageCircleOff size={80} className="text-black dark:text-white mb-6 animate-bounce" />
             <h1 class="bg-gradient-to-r text-[64px] font-bold from-green-400 to-blue-800 bg-clip-text text-transparent">404</h1>
             <h2 className="text-3xl font-bold text-black dark:text-white mb-4">Chat Not Found</h2>

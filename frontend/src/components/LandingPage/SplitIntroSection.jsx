@@ -3,7 +3,7 @@ import SplitText from "../Reactbits/SplitText";
 const AnimatedHeroText = ({ isDarkMode, isVisible }) => {
     return (
         <div
-            className={`flex w-full pb-32 items-center justify-center min-h-screen text-center lg:px-20 xl:px-44 ${isDarkMode ? 'bg-[#0a0a0a]' : 'bg-gray-50'
+            className={`flex w-full pb-32 items-center justify-center min-h-dvh text-center lg:px-20 xl:px-44 ${isDarkMode ? 'bg-[#0a0a0a]' : 'bg-gray-50'
                 }`}
         >
             <SplitText

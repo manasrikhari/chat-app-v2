@@ -42,7 +42,7 @@ const Login = () => {
     // }, [isAuthenticated, navigate]);
 
     return (
-        <div className={`lowercase min-h-screen flex items-center justify-center transition-colors duration-300 ${isDarkMode ? 'bg-gray-950/50' : 'bg-gray-50'
+        <div className={`lowercase min-h-dvh flex items-center justify-center transition-colors duration-300 ${isDarkMode ? 'bg-gray-950/50' : 'bg-gray-50'
             }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
             {localStorage.getItem('intendedDestination') && (
                 <div className="top-0 right-0 left-0 z-50 fixed bg-blue-600 py-2 text-white text-sm text-center">

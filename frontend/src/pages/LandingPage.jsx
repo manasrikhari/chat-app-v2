@@ -84,7 +84,7 @@ const LandingPage = () => {
     };
 
     return (
-        <div className={`lowercase min-h-screen  transition-colors duration-300 ${isDarkMode
+        <div className={`lowercase min-h-dvh  transition-colors duration-300 ${isDarkMode
             ? 'bg-[#0a0a0a] text-white'
             : 'bg-gray-50 text-gray-900'
             }`}
@@ -156,7 +156,7 @@ const LandingPage = () => {
 
                 <section
                     ref={animatedHeroRef}
-                    className="min-h-screen flex flex-col items-center justify-center relative"
+                    className="min-h-dvh flex flex-col items-center justify-center relative"
                 >
                     <AnimatedHeroText isDarkMode={isDarkMode} isVisible={visible} />
                     <motion.div
@@ -185,7 +185,7 @@ const LandingPage = () => {
                     className="relative z-10"
                 >
                     {/* Hero Section */}
-                    <section className="relative flex items-center pb-6 min-h-screen overflow-hidden">
+                    <section className="relative flex items-center pb-6 min-h-dvh overflow-hidden">
                         <motion.div className="mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32 max-w-7xl"
                             initial={{ opacity: 0, scale: 0.95 }}
                             animate={{ opacity: 1, scale: 1 }}

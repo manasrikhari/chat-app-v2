@@ -830,6 +830,8 @@ const ChatRoom = () => {
 
     const sendMessage = useCallback(async (e) => {
         e.preventDefault();
+        textareaRef.current?.focus();
+
         if (!input.trim() || !socket) return;
 
         const messageText = input.trim();
@@ -1090,7 +1092,7 @@ const ChatRoom = () => {
     return (
 
 
-        <div className={`flex h-screen transition-colors duration-300 font-geist ${isDarkMode
+        <div className={`flex h-dvh transition-colors duration-300 font-geist ${isDarkMode
             ? 'dark bg-[#0a0a0a]/80 '
             : 'bg-gray-50'
             }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>

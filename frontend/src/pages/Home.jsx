@@ -80,7 +80,7 @@ const Home = () => {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-dvh bg-gray-50">
             <div className="bg-blue-600 text-white p-4 flex justify-between items-center">
                 <h1 className="text-2xl font-bold">AI Group Chat</h1>
                 <div className="flex items-center space-x-4">

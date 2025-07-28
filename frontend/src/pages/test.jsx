@@ -106,7 +106,7 @@ const LandingPage = () => {
                 {/* Section 1: Hero/Login Section (Claude.ai equivalent) */}
                 <section
                     ref={animatedHeroRef}
-                    className="min-h-screen flex items-center justify-center relative"
+                    className="min-h-dvh flex items-center justify-center relative"
                 >
                     <AnimatedHeroText isDarkMode={isDarkMode} />
 
@@ -139,7 +139,7 @@ const LandingPage = () => {
                     className="relative z-10"
                 >
                     {/* Meet Collab Section */}
-                    <section className={`min-h-screen flex flex-col items-center justify-center text-center px-4 py-20 ${showNavbar ? 'pt-32' : 'pt-20'
+                    <section className={`min-h-dvh flex flex-col items-center justify-center text-center px-4 py-20 ${showNavbar ? 'pt-32' : 'pt-20'
                         }`}>
                         <motion.h1
                             className="text-4xl md:text-6xl lg:text-7xl font-bold leading-tight mb-6"
@@ -180,7 +180,7 @@ const LandingPage = () => {
                     </section>
 
                     {/* Additional sections */}
-                    <section className="min-h-screen py-20 px-4 flex items-center justify-center bg-gray-100 dark:bg-gray-800">
+                    <section className="min-h-dvh py-20 px-4 flex items-center justify-center bg-gray-100 dark:bg-gray-800">
                         <div className="text-center max-w-4xl">
                             <h2 className="text-4xl font-bold text-gray-800 dark:text-gray-100 mb-6">
                                 Why Choose Collab?

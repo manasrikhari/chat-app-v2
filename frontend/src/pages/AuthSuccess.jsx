@@ -43,7 +43,7 @@ export default function AuthSuccess() {
     }, [login, navigate]);
 
     return (
-        <div className="flex items-center justify-center min-h-screen">
+        <div className="flex items-center justify-center min-h-dvh">
             <LoadingAnimation mainText={"Finalising authorisation"} isDarkMode={isDarkMode}/>
         </div>
     );
