@@ -1143,6 +1143,20 @@ const ChatRoom = () => {
             >
                 <ChartNoAxesGantt size={20} />
             </button>
+
+            <div className={`fixed top-6 ${aiMode ? "right-2 sm:right-4" : "right-4"} md:top-6 md:right-4 z-50 flex items-center space-x-2`}>
+                {/* ✅ Theme toggle */}
+                <button
+                    data-tour-id="theme-toggle"
+                    onClick={toggleTheme}
+                    className={`p-1 sm:p-2 transition-colors ${isDarkMode
+                        ? 'hover:bg-white hover:text-black text-gray-100'
+                        : 'hover:bg-black hover:text-gray-100 text-gray-600'
+                        }`}
+                >
+                    {isDarkMode ? <Sun size={21} /> : <Moon size={21} />}
+                </button>
+            </div>
             
             <Sidebar
                 rooms={rooms}
@@ -1272,20 +1286,6 @@ const ChatRoom = () => {
                             </div>
                         </div>
                     </motion.div>)}
-
-                <div className={`fixed top-6 ${aiMode ? "right-2 sm:right-4" : "right-4"} md:top-6 md:right-4 z-50 flex items-center space-x-2`}>
-                    {/* ✅ Theme toggle */}
-                    <button
-                        data-tour-id="theme-toggle"
-                        onClick={toggleTheme}
-                        className={`p-1 sm:p-2 transition-colors ${isDarkMode
-                            ? 'hover:bg-white hover:text-black text-gray-100'
-                            : 'hover:bg-black hover:text-gray-100 text-gray-600'
-                            }`}
-                    >
-                        {isDarkMode ? <Sun size={21} /> : <Moon size={21} />}
-                    </button>
-                </div>
 
                 {/* ✅ Messages area, Loading, or Welcome screen */}
                 {isRoomLoading ? (
@@ -1538,7 +1538,6 @@ const ChatRoom = () => {
                         </div>
                     </div>
                 )}
-
 
             </div>
 
