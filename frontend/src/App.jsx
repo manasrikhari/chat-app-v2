@@ -2,7 +2,6 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 import LandingPage from './pages/LandingPage'
-import Home from './pages/Home'
 import ChatRoom from './pages/ChatRoom'
 import Login from './pages/Login'
 import AuthSuccess from './pages/AuthSuccess'
@@ -40,16 +39,6 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <ChatRoom />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* ✅ Keep other routes for backward compatibility */}
-              <Route
-                path="/home"
-                element={
-                  <ProtectedRoute>
-                    <Home />
                   </ProtectedRoute>
                 }
               />
