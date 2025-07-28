@@ -46,6 +46,7 @@ if (typeof document !== 'undefined') {
 
 const ChatRoom = () => {
     const messagesEndRef = useRef(null);
+    const messagesContainerRef = useRef < HTMLDivElement > (null);
     const textareaRef = useRef(null);
     const appContainerRef = useRef(null);
     const { roomId } = useParams();
@@ -213,9 +214,15 @@ const ChatRoom = () => {
     }, [fetchUserRooms]);
 
     // ✅ Utility functions
-    // const scrollToBottom = useCallback(() => {
-    //     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    // }, []);
+    const scrollToBottom = useCallback(() => {
+        const container = messagesContainerRef.current;
+        if (!container) return;
+        container.scrollTo({
+            top: container.scrollHeight,
+            behavior: 'smooth'
+        });
+    }, []);
+
 
     const formatTimestamp = useCallback((timestamp) => {
         const date = new Date(timestamp);
@@ -403,9 +410,9 @@ const ChatRoom = () => {
     }, [isDarkMode]);
 
     // ✅ Auto-scroll when messages change
-    // useEffect(() => {
-    //     scrollToBottom();
-    // }, [messages.length, streamingMessage, replyTo, typingUsers, aiTyping]);
+    useEffect(() => {
+        scrollToBottom();
+    }, [messages.length, streamingMessage, replyTo, typingUsers, aiTyping]);
 
     // Update the socket connection useEffect
     useEffect(() => {
@@ -1131,8 +1138,7 @@ const ChatRoom = () => {
 
         <div
             ref={appContainerRef}
-
-            className={`flex h-dvh transition-colors duration-300 font-geist ${isDarkMode
+            className={`flex h-dvh overflow-y- transition-colors duration-300 font-geist ${isDarkMode
                 ? 'dark bg-[#0a0a0a]/80 '
                 : 'bg-gray-50'
                 }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
@@ -1159,7 +1165,7 @@ const ChatRoom = () => {
                     {isDarkMode ? <Sun size={21} /> : <Moon size={21} />}
                 </button>
             </div>
-            
+
             <Sidebar
                 rooms={rooms}
                 currentRoomId={roomId}
@@ -1179,7 +1185,6 @@ const ChatRoom = () => {
             {/* ✅ Main Chat Area with proper overflow */}
 
             <div
-                ref={appContainerRef}
                 className={`flex flex-col flex-1 min-w-0 ${mobileSidebarOpen ? "opacity-10" : ""}`}>
 
                 {/* ✅ Header with consistent padding */}
@@ -1310,7 +1315,9 @@ const ChatRoom = () => {
                         onShareChat={handleShareChat}
                     />
                 ) : (
-                    <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
+                    <div
+                        ref={messagesContainerRef}
+                        className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
                         <div className="mx-auto px-2 sm:px-6 pt-4 max-w-4xl">
                             {/* Messages */}
                             {sortedMessages.map((msg, index) => (
