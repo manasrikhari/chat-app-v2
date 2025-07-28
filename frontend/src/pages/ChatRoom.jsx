@@ -1157,7 +1157,7 @@ const ChatRoom = () => {
                     {isDarkMode ? <Sun size={21} /> : <Moon size={21} />}
                 </button>
             </div>
-            
+
             <Sidebar
                 rooms={rooms}
                 currentRoomId={roomId}
@@ -1287,257 +1287,257 @@ const ChatRoom = () => {
                         </div>
                     </motion.div>)}
 
-                {/* ✅ Messages area, Loading, or Welcome screen */}
-                {isRoomLoading ? (
-                    // Show loading animation when switching rooms
-                    <LoadingAnimation isDarkMode={isDarkMode}
-                        mainText={"Loading conversation..."}
-                        subText={"Getting your messages ready"} />
 
-                ) : errorMessage ? (
-                    <AnimatePresence>
-                        <ChatNotFound />
-                    </AnimatePresence>
-                ) : showWelcomeScreen ? (
-                    <WelcomeScreen
-                        user={user}
-                        isDarkMode={isDarkMode}
-                        onToggleAI={toggleAiMode}
-                        aiMode={aiMode}
-                        onShareChat={handleShareChat}
-                    />
-                ) : (
-                    <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
-                        <div className="mx-auto px-2 sm:px-6 pt-4 max-w-4xl">
-                            {/* Messages */}
-                            {sortedMessages.map((msg, index) => (
-                                <MessageBubble
-                                    key={msg.id || `msg-${index}`}
-                                    msg={msg}
-                                    user={user}
+                <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
+                    {/* ✅ Messages area, Loading, or Welcome screen */}
+                    {isRoomLoading ? (
+                        // Show loading animation when switching rooms
+                        <LoadingAnimation isDarkMode={isDarkMode}
+                            mainText={"Loading conversation..."}
+                            subText={"Getting your messages ready"} />
+
+                    ) : errorMessage ? (
+                        <AnimatePresence>
+                            <ChatNotFound />
+                        </AnimatePresence>
+                    ) : showWelcomeScreen ? (
+                        <WelcomeScreen
+                            user={user}
+                            isDarkMode={isDarkMode}
+                            onToggleAI={toggleAiMode}
+                            aiMode={aiMode}
+                            onShareChat={handleShareChat}
+                        />
+                    ) : (
+                        <div className="flex-1 overflow-y-auto overflow-x-hidden scrollbar-thin">
+                            <div className="mx-auto px-2 sm:px-6 pt-4 max-w-4xl">
+                                {/* Messages */}
+                                {sortedMessages.map((msg, index) => (
+                                    <MessageBubble
+                                        key={msg.id || `msg-${index}`}
+                                        msg={msg}
+                                        user={user}
+                                        isDarkMode={isDarkMode}
+                                        markdownComponents={markdownComponents}
+                                        formatTimestamp={formatTimestamp}
+                                        onShare={handleShareMessage}
+                                        onReply={handleReply}
+                                    />
+                                ))}
+                                {/* Typing indicators */}
+                                <TypingIndicator
+                                    users={typingUsers}
                                     isDarkMode={isDarkMode}
-                                    markdownComponents={markdownComponents}
-                                    formatTimestamp={formatTimestamp}
-                                    onShare={handleShareMessage}
-                                    onReply={handleReply}
+                                    aiTyping={aiTyping}
                                 />
-                            ))}
-                            {/* Typing indicators */}
-                            <TypingIndicator
-                                users={typingUsers}
-                                isDarkMode={isDarkMode}
-                                aiTyping={aiTyping}
-                            />
-                            {/* Streaming message */}
-                            {streamingMessage && (
-                                <div className="flex gap-3 mb-4">
-                                    <div className="max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
-                                        <MessageCircleDashed size={16} />
-                                    </div>
-                                    <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
-                                        <div className="text-xs font-semibold mb-1 text-purple-600 dark:text-purple-400">
-                                            collab
+                                {/* Streaming message */}
+                                {streamingMessage && (
+                                    <div className="flex gap-3 mb-4">
+                                        <div className="max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
+                                            <MessageCircleDashed size={16} />
                                         </div>
-                                        <div className="break-words text-sm">
-                                            <ReactMarkdown components=
-                                                {{
-                                                    ...markdownComponents,
-                                                    p: ({ children }) => (
-                                                        <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
-                                                            {children}
-                                                        </p>
-                                                    ),
-                                                    ul: ({ children }) => (
-                                                        <ul className="mb-4 ml-6 space-y-2 list-disc text-gray-800 dark:text-gray-200">
-                                                            {children}
-                                                        </ul>
-                                                    ),
-                                                    ol: ({ children }) => (
-                                                        <ol className="mb-4 ml-6 space-y-2 list-decimal text-gray-800 dark:text-gray-200">
-                                                            {children}
-                                                        </ol>
-                                                    ),
-                                                    li: ({ children }) => (
-                                                        <li className="leading-relaxed text-gray-800 dark:text-gray-200">
-                                                            {children}
-                                                        </li>
-                                                    ),
-                                                    h1: ({ children }) => (
-                                                        <h1 className="text-xl font-bold mb-4 mt-6 first:mt-0 text-purple-700 dark:text-purple-300 border-b border-purple-200 dark:border-purple-600 pb-2">
-                                                            {children}
-                                                        </h1>
-                                                    ),
-                                                    h2: ({ children }) => (
-                                                        <h2 className="text-lg font-semibold mb-3 mt-5 first:mt-0 text-purple-700 dark:text-purple-300">
-                                                            {children}
-                                                        </h2>
-                                                    ),
-                                                    h3: ({ children }) => (
-                                                        <h3 className="text-base font-semibold mb-2 mt-4 first:mt-0 text-purple-700 dark:text-purple-300">
-                                                            {children}
-                                                        </h3>
-                                                    ),
-                                                    strong: ({ children }) => (
-                                                        <strong className="font-semibold text-purple-800 dark:text-purple-200">
-                                                            {children}
-                                                        </strong>
-                                                    ),
-                                                    em: ({ children }) => (
-                                                        <em className="italic text-purple-700 dark:text-purple-300">
-                                                            {children}
-                                                        </em>
-                                                    ),
-                                                    blockquote: ({ children }) => (
-                                                        <blockquote className="border-l-4 border-purple-300 dark:border-purple-600 pl-4 my-4 italic text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 py-3 rounded-r">
-                                                            {children}
-                                                        </blockquote>
-                                                    ),
-                                                    hr: () => (
-                                                        <hr className="my-6 border-purple-200 dark:border-purple-700" />
-                                                    ),
-                                                    table: ({ children }) => (
-                                                        <div className="overflow-x-auto my-4">
-                                                            <table className="min-w-full divide-y divide-purple-200 dark:divide-purple-700 border border-purple-200 dark:border-purple-700 rounded-lg">
+                                        <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
+                                            <div className="text-xs font-semibold mb-1 text-purple-600 dark:text-purple-400">
+                                                collab
+                                            </div>
+                                            <div className="break-words text-sm">
+                                                <ReactMarkdown components=
+                                                    {{
+                                                        ...markdownComponents,
+                                                        p: ({ children }) => (
+                                                            <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
                                                                 {children}
-                                                            </table>
-                                                        </div>
-                                                    ),
-                                                    thead: ({ children }) => (
-                                                        <thead className="bg-purple-50 dark:bg-purple-900/30">
-                                                            {children}
-                                                        </thead>
-                                                    ),
-                                                    th: ({ children }) => (
-                                                        <th className="px-4 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">
-                                                            {children}
-                                                        </th>
-                                                    ),
-                                                    td: ({ children }) => (
-                                                        <td className="px-4 py-2 text-sm text-gray-800 dark:text-gray-200 border-t border-purple-200 dark:border-purple-700">
-                                                            {children}
-                                                        </td>
-                                                    )
-                                                }}
-                                            >
-                                                {streamingMessage.content}
-                                            </ReactMarkdown>
-                                        </div>
-                                    </div>
-                                </div>
-                            )}
-                            <div ref={messagesEndRef} />
-                        </div>
-                    </div>
-                )}
-
-                {/* ✅ Input area with consistent spacing */}
-                {/* Enhanced Input Section with Integrated Reply */}
-
-                {!isRoomLoading && !errorMessage && (
-                    <div className="px-4 pb-1 md:pb-3 pt-2">
-                        <div className="max-w-4xl mx-auto">
-                            <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
-
-                                {/* Reply Snippet - Inside Input Container */}
-                                {replyTo && (
-                                    <div className="p-2  border-b border-gray-200 dark:border-gray-700">
-                                        <div className="flex items-start gap-3 rounded-xl p-3 border-l-4 bg-gray-100 dark:bg-gray-900/60  border-blue-300 dark:border-gray-500">
-                                            <div className="flex-1 min-w-0">
-                                                <div className="flex items-center justify-between mb-1">
-                                                    <span className="text-xs font-semibold  text-blue-500 dark:text-gray-400 tracking-wide">
-                                                        {replyTo.userId === user?.id ? 'You' : (replyTo.isAI ? 'collab' : replyTo.user)}
-                                                    </span>
-                                                    <button
-                                                        onClick={() => setReplyTo(null)}
-                                                        className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
-                                                    >
-                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                                                        </svg>
-                                                    </button>
-                                                </div>
-                                                <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2 break-words">
-                                                    {replyTo.text.length > 150 ? `${replyTo.text.slice(0, 150)}...` : replyTo.text}
-                                                </p>
+                                                            </p>
+                                                        ),
+                                                        ul: ({ children }) => (
+                                                            <ul className="mb-4 ml-6 space-y-2 list-disc text-gray-800 dark:text-gray-200">
+                                                                {children}
+                                                            </ul>
+                                                        ),
+                                                        ol: ({ children }) => (
+                                                            <ol className="mb-4 ml-6 space-y-2 list-decimal text-gray-800 dark:text-gray-200">
+                                                                {children}
+                                                            </ol>
+                                                        ),
+                                                        li: ({ children }) => (
+                                                            <li className="leading-relaxed text-gray-800 dark:text-gray-200">
+                                                                {children}
+                                                            </li>
+                                                        ),
+                                                        h1: ({ children }) => (
+                                                            <h1 className="text-xl font-bold mb-4 mt-6 first:mt-0 text-purple-700 dark:text-purple-300 border-b border-purple-200 dark:border-purple-600 pb-2">
+                                                                {children}
+                                                            </h1>
+                                                        ),
+                                                        h2: ({ children }) => (
+                                                            <h2 className="text-lg font-semibold mb-3 mt-5 first:mt-0 text-purple-700 dark:text-purple-300">
+                                                                {children}
+                                                            </h2>
+                                                        ),
+                                                        h3: ({ children }) => (
+                                                            <h3 className="text-base font-semibold mb-2 mt-4 first:mt-0 text-purple-700 dark:text-purple-300">
+                                                                {children}
+                                                            </h3>
+                                                        ),
+                                                        strong: ({ children }) => (
+                                                            <strong className="font-semibold text-purple-800 dark:text-purple-200">
+                                                                {children}
+                                                            </strong>
+                                                        ),
+                                                        em: ({ children }) => (
+                                                            <em className="italic text-purple-700 dark:text-purple-300">
+                                                                {children}
+                                                            </em>
+                                                        ),
+                                                        blockquote: ({ children }) => (
+                                                            <blockquote className="border-l-4 border-purple-300 dark:border-purple-600 pl-4 my-4 italic text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 py-3 rounded-r">
+                                                                {children}
+                                                            </blockquote>
+                                                        ),
+                                                        hr: () => (
+                                                            <hr className="my-6 border-purple-200 dark:border-purple-700" />
+                                                        ),
+                                                        table: ({ children }) => (
+                                                            <div className="overflow-x-auto my-4">
+                                                                <table className="min-w-full divide-y divide-purple-200 dark:divide-purple-700 border border-purple-200 dark:border-purple-700 rounded-lg">
+                                                                    {children}
+                                                                </table>
+                                                            </div>
+                                                        ),
+                                                        thead: ({ children }) => (
+                                                            <thead className="bg-purple-50 dark:bg-purple-900/30">
+                                                                {children}
+                                                            </thead>
+                                                        ),
+                                                        th: ({ children }) => (
+                                                            <th className="px-4 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">
+                                                                {children}
+                                                            </th>
+                                                        ),
+                                                        td: ({ children }) => (
+                                                            <td className="px-4 py-2 text-sm text-gray-800 dark:text-gray-200 border-t border-purple-200 dark:border-purple-700">
+                                                                {children}
+                                                            </td>
+                                                        )
+                                                    }}
+                                                >
+                                                    {streamingMessage.content}
+                                                </ReactMarkdown>
                                             </div>
                                         </div>
                                     </div>
                                 )}
+                                <div ref={messagesEndRef} />
+                            </div>
+                        </div>
+                    )}
+                </div>
 
-                                {/* Input Field Container */}
-                                <div className="w-full flex flex-col">
-                                    {/* Textarea Wrapper for styling */}
-                                    <div className="relative w-full rounded-xl transition-all duration-200 ">
-                                        <textarea
-                                            data-tour-id="chat-input-area"
-                                            ref={textareaRef}
-                                            value={input}
-                                            onChange={handleInputChange}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' && !e.shiftKey) {
-                                                    e.preventDefault();
-                                                    sendMessage(e);
-                                                }
-                                            }}
-                                            placeholder={"Type a message..."}
-                                            rows={1}
-                                            className="w-full bg-transparent pl-4 pt-3  pr-4 resize-none border-none outline-none text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-48 overflow-y-auto scrollbar-thin"
-                                            style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}
-                                            disabled={!socket || connectionStatus !== 'Connected'}
-                                        />
-                                    </div>
+                {/* ✅ Input area with consistent spacing */}
+                {/* Enhanced Input Section with Integrated Reply */}
+                <div className="px-4 pb-1 md:pb-3 pt-2">
+                    <div className="max-w-4xl mx-auto">
+                        <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
 
-                                    {/* Bottom Controls Area */}
-                                    <div className="flex items-center justify-between pl-4 pr-2 pb-2 pt-1">
-                                        {/* Left Controls: Model Selector & Collab Toggle */}
-                                        <div className="flex items-center gap-2">
-                                            <ModelSelector />
-
-                                            <div className="flex items-center gap-2">
-                                                <ToggleSwitch
-                                                    isOn={aiMode}
-                                                    onToggle={toggleAiMode}
-                                                    disabled={roomCreating}
-                                                    label="collab"
-                                                    size="sm"
-                                                    model={currentModel}
-                                                />
-                                            </div>
-
-                                        </div>
-
-
-                                        <div className="flex items-center gap-2">
-                                            {!showWelcomeScreen &&
+                            {/* Reply Snippet - Inside Input Container */}
+                            {replyTo && (
+                                <div className="p-2  border-b border-gray-200 dark:border-gray-700">
+                                    <div className="flex items-start gap-3 rounded-xl p-3 border-l-4 bg-gray-100 dark:bg-gray-900/60  border-blue-300 dark:border-gray-500">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center justify-between mb-1">
+                                                <span className="text-xs font-semibold  text-blue-500 dark:text-gray-400 tracking-wide">
+                                                    {replyTo.userId === user?.id ? 'You' : (replyTo.isAI ? 'collab' : replyTo.user)}
+                                                </span>
                                                 <button
-                                                    onClick={() => setShowFeatures(true)}
-                                                    className={`p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2 ${isDarkMode ? 'hover:bg-gray-600 text-gray-200'
-                                                        : 'hover:bg-gray-200 text-gray-700'
-                                                        }
-                                                                `}
-                                                    title='How it works?'>
-                                                    <Lightbulb size={20} />
-                                                </button>}
-
-                                            <button
-                                                onClick={sendMessage}
-                                                disabled={!input.trim() || !socket || connectionStatus !== 'Connected'}
-                                                className={`p-2.5 rounded-full transition-all duration-200 ${input.trim() && socket && connectionStatus === 'Connected'
-                                                    ? 'bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black shadow-lg hover:shadow-xl transform hover:scale-105'
-                                                    : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
-                                                    }`}
-                                                title="Send message"
-                                            >
-                                                <ArrowUp size={18} />
-                                            </button>
+                                                    onClick={() => setReplyTo(null)}
+                                                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+                                                >
+                                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                            <p className="text-xs text-gray-700 dark:text-gray-300 line-clamp-2 break-words">
+                                                {replyTo.text.length > 150 ? `${replyTo.text.slice(0, 150)}...` : replyTo.text}
+                                            </p>
                                         </div>
-                                        <FeatureModal isOpen={showFeatures} onClose={() => setShowFeatures(false)} />
                                     </div>
+                                </div>
+                            )}
+
+                            {/* Input Field Container */}
+                            <div className="w-full flex flex-col">
+                                {/* Textarea Wrapper for styling */}
+                                <div className="relative w-full rounded-xl transition-all duration-200 ">
+                                    <textarea
+                                        data-tour-id="chat-input-area"
+                                        ref={textareaRef}
+                                        value={input}
+                                        onChange={handleInputChange}
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter' && !e.shiftKey) {
+                                                e.preventDefault();
+                                                sendMessage(e);
+                                            }
+                                        }}
+                                        placeholder={"Type a message..."}
+                                        rows={1}
+                                        className="w-full bg-transparent pl-4 pt-3  pr-4 resize-none border-none outline-none text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-48 overflow-y-auto scrollbar-thin"
+                                        style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}
+                                        disabled={!socket || connectionStatus !== 'Connected' || isRoomLoading || errorMessage}
+                                    />
+                                </div>
+
+                                {/* Bottom Controls Area */}
+                                <div className="flex items-center justify-between pl-4 pr-2 pb-2 pt-1">
+                                    {/* Left Controls: Model Selector & Collab Toggle */}
+                                    <div className="flex items-center gap-2">
+                                        <ModelSelector />
+
+                                        <div className="flex items-center gap-2">
+                                            <ToggleSwitch
+                                                isOn={aiMode}
+                                                onToggle={toggleAiMode}
+                                                disabled={roomCreating}
+                                                label="collab"
+                                                size="sm"
+                                                model={currentModel}
+                                            />
+                                        </div>
+
+                                    </div>
+
+
+                                    <div className="flex items-center gap-2">
+                                        {!showWelcomeScreen &&
+                                            <button
+                                                onClick={() => setShowFeatures(true)}
+                                                className={`p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2 ${isDarkMode ? 'hover:bg-gray-600 text-gray-200'
+                                                    : 'hover:bg-gray-200 text-gray-700'
+                                                    }
+                                                                `}
+                                                title='How it works?'>
+                                                <Lightbulb size={20} />
+                                            </button>}
+
+                                        <button
+                                            onClick={sendMessage}
+                                            disabled={!input.trim() || !socket || connectionStatus !== 'Connected'}
+                                            className={`p-2.5 rounded-full transition-all duration-200 ${input.trim() && socket && connectionStatus === 'Connected'
+                                                ? 'bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black shadow-lg hover:shadow-xl transform hover:scale-105'
+                                                : 'bg-gray-200 dark:bg-gray-700 text-gray-400 cursor-not-allowed'
+                                                }`}
+                                            title="Send message"
+                                        >
+                                            <ArrowUp size={18} />
+                                        </button>
+                                    </div>
+                                    <FeatureModal isOpen={showFeatures} onClose={() => setShowFeatures(false)} />
                                 </div>
                             </div>
                         </div>
                     </div>
-                )}
+                </div>
 
             </div>
 
