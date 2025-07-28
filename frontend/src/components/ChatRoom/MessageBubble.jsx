@@ -75,6 +75,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                 className={`flex gap-2 group relative ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-2`}
                 onClick={handleBubbleClick}>
 
+                <div className="overflow-hidden">
                 <motion.div
                     className="z-10 w-full gap-2 flex justify-start"
                     // drag="x"
@@ -126,20 +127,14 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                     : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
                             }
           `} 
-                        // style={{ x }}
-                        // drag="x"
-                        // dragConstraints={{ left: 0, right: 0 }}
-                        // onDragEnd={handleDragEnd}
+                        style={isMobile ? { x } : {}}
+                        drag={isMobile ? "x" : false}
+                        dragConstraints={isMobile ? { left: 0, right: 0 } : undefined}
+                        onDragEnd={isMobile ? handleDragEnd : undefined}
+                        animate={{ x: 0 }}
+                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
                     >
-                        <motion.div
-                            className="absolute inset-0 z-0"
-                            drag="x"
-                            dragConstraints={{ left: 0, right: 0 }}
-                            onDragEnd={handleDragEnd}
-                            style={{ x }}
-                            animate={{ x: 0 }}
-                            transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                        />
+                        
                         <div className="relative z-10">
                         {/* Sender name inside bubble only for AI and other users */}
                         {(!isCurrentUser && !isSystem) && (
@@ -329,6 +324,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                         </button>
                     )}
                 </motion.div>
+                </div>
             </div>
 
             {/* Context Menu */}
