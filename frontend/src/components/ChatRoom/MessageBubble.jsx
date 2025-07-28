@@ -1,9 +1,8 @@
 import { useState, memo } from "react";
-// import { motion } from "framer-motion";
 import { MessageCircleDashed, MoreVertical, Reply } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
 import ContextMenu from "./ContextMenu";
-import { motion, useMotionValue, useTransform, AnimatePresence } from "framer-motion";
+import { motion, useMotionValue } from "framer-motion";
 
 const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatTimestamp, onShare, onReply }) => {
     const isCurrentUser = msg.userId === user?.id && !msg.isAI && !msg.isSystem;
@@ -14,12 +13,19 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
 
     // ✅ Framer Motion hooks for swipe-to-reply gesture
     const x = useMotionValue(0);
-    // const replyIconOpacity = useTransform(x, [0, 50], [0, 1]);
-    // const replyIconScale = useTransform(x, [0, 50], [0.5, 1]);
+
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
 
     const handleDragEnd = (event, info) => {
         // Trigger reply if swiped far enough
-        if (info.offset.x > 60 || info.offset.x < -90) {
+        if (isMobile && (info.offset.x > 60 || info.offset.x < -90)) {
+            onReply(msg);
+        }
+        x.set(0);
+    };
+    const handleBubbleClick = (e) => {
+        // Check if it's not mobile and the click is on the bubble's empty space
+        if (!isMobile && e.target === e.currentTarget) {
             onReply(msg);
         }
     };
@@ -50,7 +56,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     if (isSystem) {
         return (
             <div className="flex justify-center my-4">
-                <div className="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-4 py-2 rounded-full text-sm">
+                <div className="bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 px-4 py-1.5 rounded-full text-xs">
                     {msg.text}
                 </div>
             </div>
@@ -59,46 +65,33 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
 
     return (
         <>
-            <div className={`flex gap-2 group relative ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-2`}>
-
-                {/* <AnimatePresence>
-                    {x.get() > 15 && (
-                        <motion.div
-                            className=" text-gray-400 dark:text-gray-500"
-                            style={{ opacity: replyIconOpacity, scale: replyIconScale }}
-                        >
-                            <Reply size={20} />
-                        </motion.div>
-                    )}
-                </AnimatePresence> */}
+            <div
+                className={`flex gap-2 group relative ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-2`}
+                onClick={handleBubbleClick}>
 
                 <motion.div
+                    className="z-10 w-full gap-2 flex justify-start"
+                    style={{ x }}
                     drag="x"
                     dragConstraints={{ left: 0, right: 0 }}
                     onDragEnd={handleDragEnd}
-                    className="z-10 w-full gap-2 flex justify-start"
-                    // style={{ x }}
-                    style={{
-                        x,
-                        maxWidth: 'calc(100% - 4rem)', // Prevent bubble from taking full width on drag
-                        justifyContent: isCurrentUser ? 'flex-end' : 'flex-start',
-                    }}
+                    onContextMenu={handleContextMenu}
                 >
 
-                {/* Show avatar and name only for AI and other users */}
-                {(!isCurrentUser && !isSystem) && (
-                    <div className={`text-sm uppercase font-medium
+                    {/* Show avatar and name only for AI and other users */}
+                    {(!isCurrentUser && !isSystem) && (
+                        <div className={`text-sm uppercase font-medium
             w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 mt-1
             ${isAI
-                            ? 'bg-gradient-to-br from-purple-500 to-indigo-600'
-                            : 'bg-gradient-to-br from-gray-500 to-gray-600'
-                        }
+                                ? 'bg-gradient-to-br from-purple-500 to-indigo-600'
+                                : 'bg-gradient-to-br from-gray-500 to-gray-600'
+                            }
           `}>
-                        {avatarLetter}
-                    </div>
-                )}
+                            {avatarLetter}
+                        </div>
+                    )}
 
-                
+
 
                     {/* Reply button for current user, left side of bubble, visible only on hover */}
                     {isCurrentUser && (
@@ -110,7 +103,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                             <Reply size={18} className="text-black dark:text-white" />
                         </button>
                     )}
-                    
+
                     {/* Message bubble with updated colors but same size */}
                     <div
                         id={msg.id}
@@ -185,7 +178,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                         )}
 
                         {/* Message content */}
-                        <div className="break-words text-sm overflow-x-auto">
+                        <div className="pointer-events-none md:pointer-events-auto break-words text-sm overflow-x-auto">
                             {isAI ? (
                                 <ReactMarkdown components=
                                     {{
