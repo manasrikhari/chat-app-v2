@@ -25,7 +25,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     };
     const handleBubbleClick = (e) => {
         // Check if it's not mobile and the click is on the bubble's empty space
-        if (!isMobile && e.target === e.currentTarget) {
+        if (!isMobile && (info.offset.x > 60 || info.offset.x < -90)) {
             onReply(msg);
         }
     };
@@ -67,7 +67,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         <>
             <div
                 className={`flex gap-2 group relative ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-2`}
-                onClick={handleBubbleClick}>
+                onDragEnd={handleBubbleClick}>
 
                 <motion.div
                     className="z-10 w-full gap-2 flex justify-start"
