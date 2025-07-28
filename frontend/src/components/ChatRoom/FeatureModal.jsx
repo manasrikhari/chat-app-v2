@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { X } from "lucide-react";
+import { useState } from "react";
 
 export default function FeatureModal({ isOpen, onClose }) {
     if (!isOpen) return null;
