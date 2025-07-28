@@ -12,6 +12,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     const [contextMenu, setContextMenu] = useState({ isOpen: false, position: { x: 0, y: 0 } });
     const [copied, setCopied] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
 
 
     // Framer Motion hooks for swipe-to-reply gesture
@@ -25,6 +26,9 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         return () => window.removeEventListener("resize", checkMobile);
     }, []);
 
+    const handleDragStart = () => {
+        if (isMobile) setIsDragging(true);
+    };
 
     const handleDragEnd = (event, info) => {
         const swipeThreshold = isCurrentUser ? -60 : 60;
@@ -96,6 +100,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                     style={{ x }}
                     animate={{ x: 0 }}
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                    onDragStart={isMobile ? handleDragStart : undefined}
                     onDragEnd={isMobile ? handleDragEnd : undefined}
                 >
 
@@ -116,7 +121,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                     {isCurrentUser && (
                         <button
                             onClick={() => onReply && onReply(msg)}
-                            className="opacity-0 group-hover:opacity-70 hover:opacity-100 transition-opacity p-1.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+                            className={`${isMobile ? (isDragging ? "opacity-70" : "opacity-0") : "opacity-0 group-hover:opacity-70 hover:opacity-100"} transition-opacity p-1.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700`}
                             style={{ alignSelf: "center" }}
                         >
                             <Reply size={18} className="text-black dark:text-white" />
@@ -336,7 +341,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                     {(!isCurrentUser && !isSystem) && (
                         <button
                             onClick={() => onReply && onReply(msg)}
-                            className="opacity-0 group-hover:opacity-70 hover:opacity-100 transition-opacity p-1.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700"
+                            className={`${isMobile ? (isDragging ? "opacity-70" : "opacity-0") : "opacity-0 group-hover:opacity-70 hover:opacity-100"} transition-opacity p-1.5 rounded-full hover:bg-gray-200 dark:hover:bg-gray-700`}
                             style={{ alignSelf: "center" }}
                         >
                             <Reply size={18} className="text-black dark:text-white" />
