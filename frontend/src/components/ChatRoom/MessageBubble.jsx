@@ -75,17 +75,14 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                 className={`flex gap-2 group relative ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-2`}
                 onClick={handleBubbleClick}>
 
-                <div className="overflow-hidden">
                 <motion.div
-                    className="z-10 w-full gap-2 flex justify-start"
-                    // drag="x"
-                    // dragConstraints={{ left: 0, right: 0 }}
-                    // onDragEnd={handleDragEnd}
-                    // style={{ x }}
-                    style={{
-                        x,
-                        justifyContent: isCurrentUser ? 'flex-end' : 'flex-start',
-                    }}
+                    className={`w-full flex gap-2 ${isMobile ? 'touch-pan-x' : ''}`}
+                    drag={isMobile ? "x" : false}
+                    dragConstraints={isMobile ? { left: 0, right: 0 } : undefined}
+                    onDragEnd={isMobile ? handleDragEnd : undefined}
+                    style={{ x }}
+                    animate={{ x: 0 }}
+                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
                 >
 
                     {/* Show avatar and name only for AI and other users */}
@@ -100,9 +97,6 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                             {avatarLetter}
                         </div>
                     )}
-
-
-
                     {/* Reply button for current user, left side of bubble, visible only on hover */}
                     {isCurrentUser && (
                         <button
@@ -127,12 +121,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                     : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
                             }
           `} 
-                        style={isMobile ? { x } : {}}
-                        drag={isMobile ? "x" : false}
-                        dragConstraints={isMobile ? { left: 0, right: 0 } : undefined}
-                        onDragEnd={isMobile ? handleDragEnd : undefined}
-                        animate={{ x: 0 }}
-                        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+                        
                     >
                         
                         <div className="relative z-10">
@@ -324,7 +313,6 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                         </button>
                     )}
                 </motion.div>
-                </div>
             </div>
 
             {/* Context Menu */}

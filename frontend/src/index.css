@@ -5,6 +5,10 @@
 /* Custom scrollbar styling */
 @layer utilities {
 
+
+  .touch-pan-x {
+      touch-action: pan-y;
+    }
   /* ✅ Enhanced AI Message Content Styling */
   .ai-message-content {
     line-height: 1.6;
