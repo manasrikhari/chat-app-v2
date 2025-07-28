@@ -71,9 +71,9 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
 
                 <motion.div
                     className="z-10 w-full gap-2 flex justify-start"
-                    // drag="x"
-                    // dragConstraints={{ left: 0, right: 0 }}
-                    // onDragEnd={handleDragEnd}
+                    drag="x"
+                    dragConstraints={{ left: 0, right: 0 }}
+                    onDragEnd={handleDragEnd}
                     // style={{ x }}
                     style={{
                         x,
