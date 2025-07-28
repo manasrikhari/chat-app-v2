@@ -14,11 +14,12 @@ function App() {
 
       <AuthProvider>
         <BrowserRouter>
-          <div className="bg-gray-50 dark:bg-gray-950 min-h-dvh fixed top-0 left-0 bottom-0 right-0">
+          <div className="bg-gray-50 dark:bg-gray-950 min-h-dvh">
             <Routes>
               {/* ✅ Landing page as root */}
               <Route path="/" element={<LandingPage />} />
 
+              <div className='fixed top-0 left-0 bottom-0 right-0'>
               {/* ✅ Auth pages */}
               <Route path="/auth/success" element={<AuthSuccess />} />
               <Route path="/login" element={<Login />} />
@@ -45,6 +46,7 @@ function App() {
               <Route
                 path="*"
                 element={<NotFoundPage />} />
+              </div>
             </Routes>
           </div>
         </BrowserRouter>
