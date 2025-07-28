@@ -9,10 +9,29 @@
             "destination": "https://auth.rikhari.tech/api/:path*"
         },
         {
-            "source": "/auth/:path*",
-            "destination": "https://auth.rikhari.tech/auth/:path*"
+            "source": "/auth/verify",
+            "destination": "https://auth.rikhari.tech/auth/verify"
         },
         {
+            "source": "/auth/logout",
+            "destination": "https://auth.rikhari.tech/auth/logout"
+        },
+        {
+            "source": "/auth/google",
+            "destination": "https://auth.rikhari.tech/auth/google"
+        },
+        {
+            "source": "/auth/google/callback",
+            "destination": "https://auth.rikhari.tech/auth/google/callback"
+        },
+        {
+            "source": "/auth/error",
+            "destination": "https://auth.rikhari.tech/auth/error"
+        },
+        {
+            // This rule ensures that /auth/success and any other client-side routes
+            // that are *not* explicitly backend API endpoints are served by index.html.
+            // This must come *after* specific backend auth routes.
             "source": "/(.*)",
             "destination": "/index.html"
         }
