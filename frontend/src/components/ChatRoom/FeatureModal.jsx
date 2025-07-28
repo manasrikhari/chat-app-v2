@@ -29,7 +29,7 @@ export default function FeatureModal({ isOpen, onClose }) {
                 <ul className="space-y-3 text-base leading-relaxed">
                     <li><strong>Dual <span className="uppercase">AI</span>  Models:</strong> Switch between <em className="capitalize">Spark</em> (chatty) and <em className="capitalize">Titan</em> (analytical) using the icon near the input box.</li>
                     <li><strong>collab Mode:</strong> Toggle the AI's responses on/off using the collab switch.</li>
-                    <li><strong>Reply Smartly:</strong> {isMobile ? "Swipe in the direction of arrow to reply to messages :p" : "Click on the reply button or outside the message box"}</li>
+                    <li><strong>Reply Smartly:</strong> {isMobile ? "Swipe in the direction of arrow to reply to messages." : "Click on the reply button or outside the message box"}</li>
                     <li><strong>Natural Conversation flow:</strong> collab understands when you reply to it or other users (even in collab mode {' :>'}).</li>
                     <li><strong>Share Rooms:</strong> Use the share button in the header to invite friends!</li>
                 </ul>

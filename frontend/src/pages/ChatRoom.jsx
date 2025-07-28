@@ -1127,7 +1127,7 @@ const ChatRoom = () => {
 
             {/* ✅ Main Chat Area with proper overflow */}
 
-            <div className={`flex flex-col flex-1 min-w-0 ${mobileSidebarOpen ? "opacity-10" : ""}`}>
+            <div className={`flex flex-col flex-1 min-w-0 h-full overflow-hidden ${mobileSidebarOpen ? "opacity-10" : ""}`}>
 
                 {/* ✅ Header with consistent padding */}
                 {!isRoomLoading && !errorMessage && (
