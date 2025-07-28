@@ -76,7 +76,6 @@ app.use(
       secure: true, // ⚠️ Must be true in production with HTTPS
       sameSite: "none", // ✅ this is crucial for cross-site cookie handling
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
       maxAge: 1000 * 60 * 60 * 24,
     },
   })
