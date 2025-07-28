@@ -213,7 +213,7 @@ const LandingPage = () => {
                                     className={`text-lg md:text-xl max-w-3xl mx-auto mb-8 ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
                                         }`}
                                 >
-                                    Brainstorming ideas? Solving  Need a fresh perspective? Don’t do it alone <br /> — team up with your friends on Collab.
+                                    Brainstorming ideas? Solving problems? Need a fresh perspective? Don’t do it alone <br /> — team up with your friends on Collab.
                                     <br />
 
 
