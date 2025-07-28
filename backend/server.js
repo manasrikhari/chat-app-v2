@@ -69,10 +69,11 @@ const session = require("express-session");
 
 app.use(
   session({
-    secret: process.env.SESSION_SECRET || "collab-secret",
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
+      domain: process.env.SESSION_COOKIE_DOMAIN,
       secure: true, // ⚠️ Must be true in production with HTTPS
       sameSite: "none", // ✅ this is crucial for cross-site cookie handling
       httpOnly: true,

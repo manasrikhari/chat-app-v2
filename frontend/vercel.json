@@ -7,7 +7,11 @@
     "rewrites": [
         {
             "source": "/api/:path*",
-            "destination": "https://collab-backend-96f986fe4402.herokuapp.com/api/:path*"
+            "destination": "https://auth.rikhari.tech/api/:path*"
+        },
+        {
+            "source": "/auth/:path*",
+            "destination": "https://auth.rikhari.tech/auth/:path*"
         },
         {
             "source": "/(.*)",
