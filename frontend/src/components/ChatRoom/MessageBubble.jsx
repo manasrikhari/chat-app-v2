@@ -2,7 +2,8 @@ import { useState, memo, useEffect } from "react";
 import { MessageCircleDashed, MoreVertical, Reply } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
 import ContextMenu from "./ContextMenu";
-import { motion, useMotionValue } from "framer-motion";
+import { motion, useMotionValue, animate } from "framer-motion";
+
 
 const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatTimestamp, onShare, onReply }) => {
     const isCurrentUser = msg.userId === user?.id && !msg.isAI && !msg.isSystem;
@@ -12,8 +13,10 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     const [copied, setCopied] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
 
-    // ✅ Framer Motion hooks for swipe-to-reply gesture
+
+    // Framer Motion hooks for swipe-to-reply gesture
     const x = useMotionValue(0);
+
 
     useEffect(() => {
         const checkMobile = () => setIsMobile(window.innerWidth < 768);
@@ -22,9 +25,13 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         return () => window.removeEventListener("resize", checkMobile);
     }, []);
 
+
     const handleDragEnd = (event, info) => {
-        // Trigger reply if swiped far enough
-        if (isMobile && (info.offset.x > 60 || info.offset.x < -90)) {
+        const swipeThreshold = isCurrentUser ? -60 : 60;
+        const swipeCondition = isCurrentUser ? info.offset.x < swipeThreshold : info.offset.x > swipeThreshold;
+
+
+        if (isMobile && swipeCondition) {
             onReply(msg);
         }
         animate(x, 0, { type: "spring", stiffness: 300, damping: 30 });
@@ -36,6 +43,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         }
     };
 
+
     const handleContextMenu = (e) => {
         e.preventDefault();
         setContextMenu({
@@ -44,6 +52,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         });
     };
 
+
     const handleCopy = () => {
         navigator.clipboard.writeText(msg.text);
         setCopied(true);
@@ -51,13 +60,16 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         setContextMenu({ isOpen: false, position: { x: 0, y: 0 } });
     };
 
+
     const handleCloseContextMenu = () => {
         setContextMenu({ isOpen: false, position: { x: 0, y: 0 } });
     };
 
+
     const avatarLetter = isAI
         ? <MessageCircleDashed size={16} />
         : (msg.user && msg.user.length > 0 ? msg.user[0].toUpperCase() : "?");
+
 
     if (isSystem) {
         return (
@@ -69,14 +81,16 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         );
     }
 
+
     return (
         <>
             <div
                 className={`flex gap-2 group relative ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-2`}
                 onClick={handleBubbleClick}>
 
+
                 <motion.div
-                    className={`w-full flex gap-2 ${isMobile ? 'touch-pan-x' : ''}`}
+                    className={`flex items-start gap-2 ${isMobile ? 'touch-pan-y' : ''}`}
                     drag={isMobile ? "x" : false}
                     dragConstraints={isMobile ? { left: 0, right: 0 } : undefined}
                     onDragEnd={isMobile ? handleDragEnd : undefined}
@@ -85,15 +99,16 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
                 >
 
-                    {/* Show avatar and name only for AI and other users */}
+
+                    {/* Show avatar and name only for AI and other users (order changed for flex-row-reverse) */}
                     {(!isCurrentUser && !isSystem) && (
                         <div className={`text-sm uppercase font-medium
-            w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 mt-1
-            ${isAI
+       w-8 h-8 rounded-full flex items-center justify-center text-white shrink-0 mt-1
+       ${isAI
                                 ? 'bg-gradient-to-br from-purple-500 to-indigo-600'
                                 : 'bg-gradient-to-br from-gray-500 to-gray-600'
                             }
-          `}>
+      `}>
                             {avatarLetter}
                         </div>
                     )}
@@ -108,198 +123,205 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                         </button>
                     )}
 
+
                     {/* Message bubble with updated colors but same size */}
                     <div
                         id={msg.id}
                         onContextMenu={handleContextMenu}
                         className={`
-            relative max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl px-2 py-2 rounded-md shadow-sm min-w-0 group
-            ${isCurrentUser
+        relative max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl px-2 py-2 rounded-md shadow-sm min-w-0 group
+        ${isCurrentUser
                                 ? 'bg-blue-500 dark:bg-blue-700 text-white'
                                 : isAI
                                     ? 'bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200'
                                     : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
                             }
-          `} 
-                        
+        `}
+
+
                     >
-                        
+
+
                         <div className="relative z-10">
-                        {/* Sender name inside bubble only for AI and other users */}
-                        {(!isCurrentUser && !isSystem) && (
-                            <div className={`
-              text-xs font-semibold mb-1
-              ${isAI
-                                    ? 'text-purple-600 dark:text-purple-400'
-                                    : 'text-gray-600 dark:text-gray-400'
-                                }
-            `}>
-                                {isAI ? 'collab' : msg.user}
-                            </div>
-                        )}
-
-                        {/* Reply snippet if present */}
-                        {msg.replyTo && (
-                            <div
-                                className={`
-                border-l-4 p-2 mb-1 rounded cursor-pointer font-normal text-xs
-                ${isCurrentUser
-                                        ? 'bg-gray-50 dark:bg-opacity-10 border-blue-300 dark:border-gray-400'
-                                        : isAI
-                                            ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-400 dark:border-purple-500'
-                                            : 'bg-gray-200 dark:bg-gray-600 border-gray-400 dark:border-gray-500'
-                                    }
-              `}
-                                onClick={() => {
-                                    const el = document.getElementById(msg.replyTo.id);
-                                    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-                                }}
-                            >
+                            {/* Sender name inside bubble only for AI and other users */}
+                            {(!isCurrentUser && !isSystem) && (
                                 <div className={`
-                font-semibold text-xs
-                ${isCurrentUser
-                                        ? 'text-blue-500 dark:text-gray-300'
-                                        : isAI
-                                            ? 'text-purple-700 dark:text-purple-300'
-                                            : 'text-gray-700 dark:text-gray-300'
+          text-xs font-semibold mb-1
+          ${isAI
+                                        ? 'text-purple-600 dark:text-purple-400'
+                                        : 'text-gray-600 dark:text-gray-400'
                                     }
-              `}>
-                                    {msg.replyTo.authorId === user.id
-                                        ? "You"
-                                        : msg.replyTo.isAI
-                                            ? "collab"
-                                            : (msg.replyTo.author?.username || msg.replyTo.user || "Unknown User")}
-                                </div>
-                                <div className={`
-                truncate
-                ${isCurrentUser
-                                        ? 'text-[#595e56] dark:text-[#cbdcdb]'
-                                        : isAI
-                                            ? 'text-purple-800 dark:text-purple-200'
-                                            : 'text-gray-800 dark:text-gray-200'
-                                    }
-              `}>
-                                    {msg.replyTo.content.slice(0, 50)}{msg.replyTo.content.length > 50 ? "..." : ""}
-                                </div>
-                            </div>
-                        )}
-
-                        {/* Message content */}
-                            <div className={`${isMobile ? "select-none" : "select-text"} break-words text-sm overflow-x-auto`}>
-                            {isAI ? (
-                                <ReactMarkdown components=
-                                    {{
-                                        ...markdownComponents,
-                                        p: ({ children }) => (
-                                            <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
-                                                {children}
-                                            </p>
-                                        ),
-                                        ul: ({ children }) => (
-                                            <ul className="mb-4 ml-6 space-y-2 list-disc text-gray-800 dark:text-gray-200">
-                                                {children}
-                                            </ul>
-                                        ),
-                                        ol: ({ children }) => (
-                                            <ol className="mb-4 ml-6 space-y-2 list-decimal text-gray-800 dark:text-gray-200">
-                                                {children}
-                                            </ol>
-                                        ),
-                                        li: ({ children }) => (
-                                            <li className="leading-relaxed text-gray-800 dark:text-gray-200">
-                                                {children}
-                                            </li>
-                                        ),
-                                        h1: ({ children }) => (
-                                            <h1 className="text-xl font-bold mb-4 mt-6 first:mt-0 text-purple-700 dark:text-purple-300 border-b border-purple-200 dark:border-purple-600 pb-2">
-                                                {children}
-                                            </h1>
-                                        ),
-                                        h2: ({ children }) => (
-                                            <h2 className="text-lg font-semibold mb-3 mt-5 first:mt-0 text-purple-700 dark:text-purple-300">
-                                                {children}
-                                            </h2>
-                                        ),
-                                        h3: ({ children }) => (
-                                            <h3 className="text-base font-semibold mb-2 mt-4 first:mt-0 text-purple-700 dark:text-purple-300">
-                                                {children}
-                                            </h3>
-                                        ),
-                                        strong: ({ children }) => (
-                                            <strong className="font-semibold text-purple-800 dark:text-purple-200">
-                                                {children}
-                                            </strong>
-                                        ),
-                                        em: ({ children }) => (
-                                            <em className="italic text-purple-700 dark:text-purple-300">
-                                                {children}
-                                            </em>
-                                        ),
-                                        blockquote: ({ children }) => (
-                                            <blockquote className="border-l-4 border-purple-300 dark:border-purple-600 pl-4 my-4 italic text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 py-3 rounded-r">
-                                                {children}
-                                            </blockquote>
-                                        ),
-                                        hr: () => (
-                                            <hr className="my-6 border-purple-200 dark:border-purple-700" />
-                                        ),
-                                        table: ({ children }) => (
-                                            <div className="overflow-x-auto my-4">
-                                                <table className="min-w-full divide-y divide-purple-200 dark:divide-purple-700 border border-purple-200 dark:border-purple-700 rounded-lg">
-                                                    {children}
-                                                </table>
-                                            </div>
-                                        ),
-                                        thead: ({ children }) => (
-                                            <thead className="bg-purple-50 dark:bg-purple-900/30">
-                                                {children}
-                                            </thead>
-                                        ),
-                                        th: ({ children }) => (
-                                            <th className="px-4 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">
-                                                {children}
-                                            </th>
-                                        ),
-                                        td: ({ children }) => (
-                                            <td className="px-4 py-2 text-sm text-gray-800 dark:text-gray-200 border-t border-purple-200 dark:border-purple-700">
-                                                {children}
-                                            </td>
-                                        )
-                                    }}>
-                                    {msg.text}
-                                </ReactMarkdown>
-                            ) : (
-                                <div className="whitespace-pre-wrap pr-4">
-                                    {msg.text}
+         `}>
+                                    {isAI ? 'collab' : msg.user}
                                 </div>
                             )}
-                        </div>
 
-                        {/* Timestamp */}
-                        <div className={`
-            text-xs text-right mt-1
-            ${isCurrentUser
-                                ? 'text-gray-200 dark:text-[#cbdcdb]'
-                                : 'text-[#595e56] dark:text-[#cbdcdb]'
-                            }
-          `}>
-                            {formatTimestamp(msg.timestamp)}
-                        </div>
 
-                        {/* Context menu button (hover only) */}
-                        <button
-                            onClick={(e) => {
-                                e.preventDefault();
-                                const rect = e.currentTarget.getBoundingClientRect();
-                                setContextMenu({
-                                    isOpen: true,
-                                    position: { x: rect.right - 100, y: rect.top }
-                                });
-                            }}
-                            className="absolute top-1 right-1 opacity-0 md:group-hover:opacity-70 hover:opacity-100 p-1 rounded transition-opacity hover:bg-black/10"
-                        >
-                            <MoreVertical size={14} className='text-gray-500' />
-                        </button>
+                            {/* Reply snippet if present */}
+                            {msg.replyTo && (
+                                <div
+                                    className={`
+          border-l-4 p-2 mb-1 rounded cursor-pointer font-normal text-xs
+          ${isCurrentUser
+                                            ? 'bg-gray-50 dark:bg-opacity-10 border-blue-300 dark:border-gray-400'
+                                            : isAI
+                                                ? 'bg-purple-100 dark:bg-purple-900/40 border-purple-400 dark:border-purple-500'
+                                                : 'bg-gray-200 dark:bg-gray-600 border-gray-400 dark:border-gray-500'
+                                        }
+         `}
+                                    onClick={() => {
+                                        const el = document.getElementById(msg.replyTo.id);
+                                        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+                                    }}
+                                >
+                                    <div className={`
+          font-semibold text-xs
+          ${isCurrentUser
+                                            ? 'text-blue-500 dark:text-gray-300'
+                                            : isAI
+                                                ? 'text-purple-700 dark:text-purple-300'
+                                                : 'text-gray-700 dark:text-gray-300'
+                                        }
+         `}>
+                                        {msg.replyTo.authorId === user.id
+                                            ? "You"
+                                            : msg.replyTo.isAI
+                                                ? "collab"
+                                                : (msg.replyTo.author?.username || msg.replyTo.user || "Unknown User")}
+                                    </div>
+                                    <div className={`
+          truncate
+          ${isCurrentUser
+                                            ? 'text-[#595e56] dark:text-[#cbdcdb]'
+                                            : isAI
+                                                ? 'text-purple-800 dark:text-purple-200'
+                                                : 'text-gray-800 dark:text-gray-200'
+                                        }
+         `}>
+                                        {msg.replyTo.content.slice(0, 50)}{msg.replyTo.content.length > 50 ? "..." : ""}
+                                    </div>
+                                </div>
+                            )}
+
+
+                            {/* Message content */}
+                            <div className={`${isMobile ? "select-none" : "select-text"} break-words text-sm overflow-x-auto`}>
+                                {isAI ? (
+                                    <ReactMarkdown components=
+                                        {{
+                                            ...markdownComponents,
+                                            p: ({ children }) => (
+                                                <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
+                                                    {children}
+                                                </p>
+                                            ),
+                                            ul: ({ children }) => (
+                                                <ul className="mb-4 ml-6 space-y-2 list-disc text-gray-800 dark:text-gray-200">
+                                                    {children}
+                                                </ul>
+                                            ),
+                                            ol: ({ children }) => (
+                                                <ol className="mb-4 ml-6 space-y-2 list-decimal text-gray-800 dark:text-gray-200">
+                                                    {children}
+                                                </ol>
+                                            ),
+                                            li: ({ children }) => (
+                                                <li className="leading-relaxed text-gray-800 dark:text-gray-200">
+                                                    {children}
+                                                </li>
+                                            ),
+                                            h1: ({ children }) => (
+                                                <h1 className="text-xl font-bold mb-4 mt-6 first:mt-0 text-purple-700 dark:text-purple-300 border-b border-purple-200 dark:border-purple-600 pb-2">
+                                                    {children}
+                                                </h1>
+                                            ),
+                                            h2: ({ children }) => (
+                                                <h2 className="text-lg font-semibold mb-3 mt-5 first:mt-0 text-purple-700 dark:text-purple-300">
+                                                    {children}
+                                                </h2>
+                                            ),
+                                            h3: ({ children }) => (
+                                                <h3 className="text-base font-semibold mb-2 mt-4 first:mt-0 text-purple-700 dark:text-purple-300">
+                                                    {children}
+                                                </h3>
+                                            ),
+                                            strong: ({ children }) => (
+                                                <strong className="font-semibold text-purple-800 dark:text-purple-200">
+                                                    {children}
+                                                </strong>
+                                            ),
+                                            em: ({ children }) => (
+                                                <em className="italic text-purple-700 dark:text-purple-300">
+                                                    {children}
+                                                </em>
+                                            ),
+                                            blockquote: ({ children }) => (
+                                                <blockquote className="border-l-4 border-purple-300 dark:border-purple-600 pl-4 my-4 italic text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-900/20 py-3 rounded-r">
+                                                    {children}
+                                                </blockquote>
+                                            ),
+                                            hr: () => (
+                                                <hr className="my-6 border-purple-200 dark:border-purple-700" />
+                                            ),
+                                            table: ({ children }) => (
+                                                <div className="overflow-x-auto my-4">
+                                                    <table className="min-w-full divide-y divide-purple-200 dark:divide-purple-700 border border-purple-200 dark:border-purple-700 rounded-lg">
+                                                        {children}
+                                                    </table>
+                                                </div>
+                                            ),
+                                            thead: ({ children }) => (
+                                                <thead className="bg-purple-50 dark:bg-purple-900/30">
+                                                    {children}
+                                                </thead>
+                                            ),
+                                            th: ({ children }) => (
+                                                <th className="px-4 py-2 text-left text-xs font-medium text-purple-700 dark:text-purple-300 uppercase tracking-wider">
+                                                    {children}
+                                                </th>
+                                            ),
+                                            td: ({ children }) => (
+                                                <td className="px-4 py-2 text-sm text-gray-800 dark:text-gray-200 border-t border-purple-200 dark:border-purple-700">
+                                                    {children}
+                                                </td>
+                                            )
+                                        }}>
+                                        {msg.text}
+                                    </ReactMarkdown>
+                                ) : (
+                                    <div className="whitespace-pre-wrap pr-4">
+                                        {msg.text}
+                                    </div>
+                                )}
+                            </div>
+
+
+                            {/* Timestamp */}
+                            <div className={`
+        text-xs text-right mt-1
+        ${isCurrentUser
+                                    ? 'text-gray-200 dark:text-[#cbdcdb]'
+                                    : 'text-[#595e56] dark:text-[#cbdcdb]'
+                                }
+       `}>
+                                {formatTimestamp(msg.timestamp)}
+                            </div>
+
+
+                            {/* Context menu button (hover only) */}
+                            <button
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    const rect = e.currentTarget.getBoundingClientRect();
+                                    setContextMenu({
+                                        isOpen: true,
+                                        position: { x: rect.right - 100, y: rect.top }
+                                    });
+                                }}
+                                className="absolute top-1 right-1 opacity-0 md:group-hover:opacity-70 hover:opacity-100 p-1 rounded transition-opacity hover:bg-black/10"
+                            >
+                                <MoreVertical size={14} className='text-gray-500' />
+                            </button>
                         </div>
                     </div>
                     {/* Reply button for other users and AI, right side of bubble, visible only on hover */}
@@ -315,6 +337,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                 </motion.div>
             </div>
 
+
             {/* Context Menu */}
             <ContextMenu
                 isOpen={contextMenu.isOpen}
@@ -326,5 +349,6 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         </>
     );
 });
+
 
 export default MessageBubble;
