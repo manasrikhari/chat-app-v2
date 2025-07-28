@@ -265,11 +265,11 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                             </td>
                                         )
                                     }}>
-                                    {msg.text}
+                                    <span className="select-text">{msg.text}</span>
                                 </ReactMarkdown>
                             ) : (
                                 <div className="whitespace-pre-wrap pr-4">
-                                    {msg.text}
+                                    <span className="select-text">{msg.text}</span>
                                 </div>
                             )}
                         </div>

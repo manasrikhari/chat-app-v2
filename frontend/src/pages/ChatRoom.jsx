@@ -383,7 +383,7 @@ const ChatRoom = () => {
 
         console.log('🔌 Setting up socket connection for room:', roomId);
 
-        
+
 
         const newSocket = io(SOCKET_URL, {
             withCredentials: true,
@@ -1471,6 +1471,9 @@ const ChatRoom = () => {
                                                                 label="collab"
                                                                 size="sm"
                                                                 model={currentModel}
+
+                                                                onClick={() => textareaRef.current?.focus()}
+
                                                             />
                                                         </div>
 
