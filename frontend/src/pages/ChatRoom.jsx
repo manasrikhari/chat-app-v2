@@ -1303,7 +1303,7 @@ const ChatRoom = () => {
                                     {/* Streaming message */}
                                     {streamingMessage && (
                                         <div className="flex gap-3 mb-4">
-                                            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
+                                                    <div className="max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
                                                 <MessageCircleDashed size={16} />
                                             </div>
                                             <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
