@@ -404,11 +404,7 @@ const ChatRoom = () => {
 
     // ✅ Auto-scroll when messages change
     useEffect(() => {
-        const timeout = setTimeout(() => {
-            scrollToBottom();
-        }, 200); // 100–150ms is usually enough
-
-        return () => clearTimeout(timeout);
+        scrollToBottom();
     }, [messages.length, streamingMessage, replyTo, typingUsers, aiTyping]);
 
     // Update the socket connection useEffect
@@ -1134,8 +1130,7 @@ const ChatRoom = () => {
 
 
         <div
-            // ref={appContainerRef}
-            className={`flex h-full transition-colors duration-300 font-geist ${isDarkMode
+            className={`flex h-dvh transition-colors duration-300 font-geist ${isDarkMode
                 ? 'dark bg-[#0a0a0a]/80 '
                 : 'bg-gray-50'
                 }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
@@ -1182,6 +1177,7 @@ const ChatRoom = () => {
             {/* ✅ Main Chat Area with proper overflow */}
 
             <div
+                ref={appContainerRef}
                 className={`flex flex-col flex-1 min-w-0 ${mobileSidebarOpen ? "opacity-10" : ""}`}>
 
                 {/* ✅ Header with consistent padding */}
@@ -1438,7 +1434,7 @@ const ChatRoom = () => {
                 {/* ✅ Input area with consistent spacing */}
                 {/* Enhanced Input Section with Integrated Reply */}
                 {!isRoomLoading && !errorMessage && (
-                    <div className="px-4 sticky md:pb-3 pt-2">
+                    <div className="px-4 pb-1 md:pb-3 pt-2">
                         <div className="max-w-4xl mx-auto">
                             <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
 
