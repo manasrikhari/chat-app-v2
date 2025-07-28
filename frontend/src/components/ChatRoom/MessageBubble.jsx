@@ -25,7 +25,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     };
     const handleBubbleClick = (e) => {
         // Check if it's not mobile and the click is on the bubble's empty space
-        if (!isMobile && (info.offset.x > 60 || info.offset.x < -90)) {
+        if (!isMobile && e.target === e.currentTarget) {
             onReply(msg);
         }
     };
@@ -67,13 +67,14 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         <>
             <div
                 className={`flex gap-2 group relative ${isCurrentUser ? 'justify-end' : 'justify-start'} mb-2`}
-                onDragEnd={handleBubbleClick}>
+                onClick={handleBubbleClick}>
 
                 <motion.div
                     className="z-10 w-full gap-2 flex justify-start"
-                    drag="x"
-                    dragConstraints={{ left: 0, right: 0 }}
-                    onDragEnd={handleDragEnd}
+                    // drag="x"
+                    // dragConstraints={{ left: 0, right: 0 }}
+                    // onDragEnd={handleDragEnd}
+                    // style={{ x }}
                     style={{
                         x,
                         justifyContent: isCurrentUser ? 'flex-end' : 'flex-start',
@@ -119,7 +120,9 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                     : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
                             }
           `} style={{ x }}
-                        
+                        drag="x"
+                        dragConstraints={{ left: 0, right: 0 }}
+                        onDragEnd={handleDragEnd}
                         
                     >
                         {/* Sender name inside bubble only for AI and other users */}
