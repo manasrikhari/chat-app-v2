@@ -8,6 +8,10 @@
         {
             "source": "/api/:path*",
             "destination": "https://collab-backend-96f986fe4402.herokuapp.com/api/:path*"
+        },
+        {
+            "source": "/(.*)",
+            "destination": "/index.html"
         }
     ],
     "headers": [
