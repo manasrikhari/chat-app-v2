@@ -27,7 +27,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
         if (isMobile && (info.offset.x > 60 || info.offset.x < -90)) {
             onReply(msg);
         }
-        x.set(0);
+        animate(x, 0, { type: "spring", stiffness: 300, damping: 30 });
     };
     const handleBubbleClick = (e) => {
         // Check if it's not mobile and the click is on the bubble's empty space
@@ -185,7 +185,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                         )}
 
                         {/* Message content */}
-                            <div className={`${isMobile ? "select-none pointer-events-none" : "select-text pointer-events-auto"} break-words text-sm overflow-x-auto`}>
+                            <div className={`${isMobile ? "select-none" : "select-text"} break-words text-sm overflow-x-auto`}>
                             {isAI ? (
                                 <ReactMarkdown components=
                                     {{
