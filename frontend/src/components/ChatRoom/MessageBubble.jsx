@@ -12,7 +12,6 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
     const [contextMenu, setContextMenu] = useState({ isOpen: false, position: { x: 0, y: 0 } });
     const [copied, setCopied] = useState(false);
     const [isMobile, setIsMobile] = useState(false);
-    const [isDragging, setIsDragging] = useState(false);
 
 
     // Framer Motion hooks for swipe-to-reply gesture
@@ -97,13 +96,7 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                     style={{ x }}
                     animate={{ x: 0 }}
                     transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                    onDragStart={() => isMobile && setIsDragging(true)}
-                    onDragEnd={(event, info) => {
-                        if (isMobile) {
-                            setIsDragging(false);
-                            handleDragEnd(event, info);
-                        }
-                    }}
+                    onDragEnd={isMobile ? handleDragEnd : undefined}
                 >
 
 
@@ -212,11 +205,19 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
 
 
                             {/* Message content */}
-                            <div className={`${isMobile ? "select-none" : "select-text"} ${isDragging ? 'pointer-events-none' : ''} break-words text-sm overflow-x-auto`}>
+                            <div className={`${isMobile ? 'pointer-events-none select-none' : 'select-text'}  break-words text-sm overflow-x-auto`}>
                                 {isAI ? (
                                     <ReactMarkdown components=
                                         {{
                                             ...markdownComponents,
+                                        a: ({ node, ...props }) => (
+                                            <a
+                                                {...props}
+                                                className="text-blue-300 dark:text-blue-400 underline pointer-events-auto"
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            />
+                                        ),
                                             p: ({ children }) => (
                                                 <p className="mb-4 last:mb-0 leading-relaxed text-gray-800 dark:text-gray-200">
                                                     {children}
