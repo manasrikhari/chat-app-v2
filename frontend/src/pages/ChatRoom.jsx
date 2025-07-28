@@ -404,7 +404,11 @@ const ChatRoom = () => {
 
     // ✅ Auto-scroll when messages change
     useEffect(() => {
-        scrollToBottom();
+        const timeout = setTimeout(() => {
+            scrollToBottom();
+        }, 200); // 100–150ms is usually enough
+
+        return () => clearTimeout(timeout);
     }, [messages.length, streamingMessage, replyTo, typingUsers, aiTyping]);
 
     // Update the socket connection useEffect
