@@ -2,7 +2,6 @@
     "version": 2,
     "buildCommand": "npm run build",
     "outputDirectory": "dist",
-    "installCommand": "npm install",
     "framework": "vite",
     "rewrites": [
         {
@@ -12,18 +11,6 @@
         {
             "source": "/auth/:path*",
             "destination": "https://auth.rikhari.tech/auth/:path*"
-        },
-        {
-            "source": "/favicon.ico",
-            "destination": "/favicon.ico"
-        },
-        {
-            "source": "/robots.txt",
-            "destination": "/robots.txt"
-        },
-        {
-            "source": "/sitemap.xml",
-            "destination": "/sitemap.xml"
         },
         {
             "source": "/(.*)",
