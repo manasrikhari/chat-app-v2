@@ -1130,6 +1130,8 @@ const ChatRoom = () => {
 
 
         <div
+            ref={appContainerRef}
+
             className={`flex h-dvh transition-colors duration-300 font-geist ${isDarkMode
                 ? 'dark bg-[#0a0a0a]/80 '
                 : 'bg-gray-50'
