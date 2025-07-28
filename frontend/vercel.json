@@ -6,8 +6,8 @@
     "framework": "vite",
     "rewrites": [
         {
-            "source": "/(.*)",
-            "destination": "/index.html"
+            "source": "/api/:path*",
+            "destination": "https://collab-backend-96f986fe4402.herokuapp.com/api/:path*"
         }
     ],
     "headers": [

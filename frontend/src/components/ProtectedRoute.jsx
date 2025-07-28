@@ -10,7 +10,6 @@ const ProtectedRoute = ({ children }) => {
     const location = useLocation();
     const wasAuthenticatedRef = useRef(isAuthenticated);
 
-    console.log('🛡️ ProtectedRoute check:', { isAuthenticated, isLoading });
 
     // Track previous authentication state
     useEffect(() => {
@@ -30,18 +29,14 @@ const ProtectedRoute = ({ children }) => {
         // This prevents storing during logout scenarios
         if (location.pathname.startsWith('/chat/') && !wasAuthenticatedRef.current) {
             localStorage.setItem('intendedDestination', location.pathname);
-            console.log('🔗 Stored intended destination for shared link:', location.pathname);
         } else if (wasAuthenticatedRef.current) {
             // User was authenticated but now isn't (logout scenario)
             // localStorage.removeItem('intendedDestination');
-            console.log('🚪 Cleared intended destination after logout');
         }
 
-        console.log('❌ Not authenticated, redirecting to login');
         return <Navigate to="/login" replace />;
     }
 
-    console.log('✅ Authenticated, rendering protected content');
     return children;
 };
 

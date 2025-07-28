@@ -173,15 +173,14 @@ const ChatRoom = () => {
                     ...prev
                 ]);
 
-                console.log('✅ Room created:', newRoomId);
                 return newRoomId;
             } else {
-                console.error('❌ Failed to create room:', data.message);
+                error('❌ Failed to create room:', data.message);
                 setToast({ message: 'Failed to create room', isVisible: true });
                 return null;
             }
         } catch (error) {
-            console.error('❌ Error creating room:', error);
+            error('❌ Error creating room:', error);
             setToast({ message: 'Network error creating room', isVisible: true });
             return null;
         } finally {
@@ -203,7 +202,7 @@ const ChatRoom = () => {
                 setSidebarCollapsed(false);
             }
         } catch (error) {
-            console.error('Error fetching rooms:', error);
+            error('Error fetching rooms:', error);
         } finally {
             setSidebarRoomsLoading(false);
         }
@@ -238,7 +237,7 @@ const ChatRoom = () => {
     const handleRoomSelect = useCallback((selectedRoomId) => {
         // ✅ Don't reload if selecting the same room
         if (selectedRoomId === roomId) {
-            console.log('🎯 Same room selected, ignoring');
+            log('🎯 Same room selected, ignoring');
             return;
         }
 
@@ -319,8 +318,6 @@ const ChatRoom = () => {
     const handleModelChange = useCallback((modelKey) => {
         if (!socket || modelKey === currentModel) return;
 
-        console.log(`🔄 Switching to model: ${modelKey}`);
-
         // Emit model preference change to the server
         socket.emit('set-model-preference', { modelKey });
         setModelSelectorOpen(false);
@@ -374,7 +371,7 @@ const ChatRoom = () => {
 
         // Listen for user count updates
         socket.on('room-user-count', (data) => {
-            console.log('👥 User count updated:', data);
+            log('👥 User count updated:', data);
             setRoomInfo(prev => prev ? { ...prev, memberCount: data.count } : null);
         });
 
@@ -385,7 +382,7 @@ const ChatRoom = () => {
 
     const handleShareMessage = useCallback((message) => {
         navigator.clipboard.writeText(message.text);
-        console.log('Message copied to clipboard!');
+        log('Message copied to clipboard!');
     }, []);
 
     // ✅ Markdown components with enhanced code blocks
@@ -421,7 +418,7 @@ const ChatRoom = () => {
             return;
         }
 
-        console.log('🔌 Setting up socket connection for room:', roomId);
+        log('🔌 Setting up socket connection for room:', roomId);
 
 
 
@@ -442,13 +439,13 @@ const ChatRoom = () => {
                 loadingResolved = true;
                 setLoadingState('loaded');
                 setIsRoomLoading(false);
-                console.log('✅ Room loading resolved');
+                log('✅ Room loading resolved');
             }
         };
 
         newSocket.on('connect', () => {
-            console.log('✅ Socket connected successfully');
-            console.log('🔌 Transport:', newSocket.io.engine.transport.name);
+            log('✅ Socket connected successfully');
+            log('🔌 Transport:', newSocket.io.engine.transport.name);
             setConnectionStatus('Connected');
             setLoadingState('loading');
 
@@ -467,7 +464,7 @@ const ChatRoom = () => {
 
             // ✅ Update room state based on current roomId
             if (roomId) {
-                console.log('🏠 Joining room:', roomId);
+                log('🏠 Joining room:', roomId);
                 setIsVirtualRoom(false);
                 setActualRoomId(roomId);
 
@@ -480,7 +477,7 @@ const ChatRoom = () => {
                     room: roomId
                 });
             } else {
-                console.log('🏠 Virtual room - setting default info');
+                log('🏠 Virtual room - setting default info');
                 setIsVirtualRoom(true);
                 setActualRoomId(null);
                 setRoomInfo({
@@ -493,7 +490,7 @@ const ChatRoom = () => {
         });
 
         newSocket.on('available-models', (data) => {
-            console.log('📋 Available models received:', data);
+            log('📋 Available models received:', data);
             if (data.models) {
                 setAvailableModels(data.models);
             }
@@ -503,7 +500,7 @@ const ChatRoom = () => {
 
         // ✅ Handle confirmation that the model preference was updated
         newSocket.on('model-preference-updated', (data) => {
-            console.log('✅ Model preference updated on server:', data);
+            log('✅ Model preference updated on server:', data);
             if (data.success) {
                 setCurrentModel(data.modelKey);
                 const modelInfo = availableModels.find(m => m.key === data.modelKey);
@@ -515,12 +512,12 @@ const ChatRoom = () => {
         });
 
         newSocket.on('connect_error', (error) => {
-            console.error('❌ Socket connection error:', error);
+            error('❌ Socket connection error:', error);
             setConnectionStatus('Connection Failed');
             resolveLoading(); // ✅ Stop loading on error
 
             if (error.message.includes('xhr poll error')) {
-                console.log('🔄 Trying to reconnect...');
+                log('🔄 Trying to reconnect...');
                 setConnectionStatus('Reconnecting...');
             } else if (error.message.includes('Authentication error')) {
                 setConnectionStatus('Authentication Failed');
@@ -530,21 +527,21 @@ const ChatRoom = () => {
         });
 
         newSocket.on('disconnect', (reason) => {
-            console.log('❌ Socket disconnected:', reason);
+            log('❌ Socket disconnected:', reason);
             setConnectionStatus('Connecting');
             resolveLoading(); // ✅ Stop loading on disconnect
         });
 
         // ✅ Handle room history - Stop loading when messages arrive
         newSocket.on('room-history', (data) => {
-            console.log('📜 Received room history:', data);
+            log('📜 Received room history:', data);
             setLoadingState('loaded');
 
             if (data.messages && data.messages.length > 0) {
                 setMessages(data.messages);
-                console.log('✅ Room has messages, stopping loading');
+                log('✅ Room has messages, stopping loading');
             } else {
-                console.log('📝 Room is empty, stopping loading');
+                log('📝 Room is empty, stopping loading');
             }
 
             if (data.roomInfo) {
@@ -556,7 +553,7 @@ const ChatRoom = () => {
 
         // ✅ Handle room user count updates
         newSocket.on('room-user-count', (data) => {
-            console.log('👥 User count updated:', data);
+            log('👥 User count updated:', data);
             setRoomInfo(prev => {
                 if (!prev) return { memberCount: data.count };
                 return { ...prev, memberCount: data.count };
@@ -568,13 +565,13 @@ const ChatRoom = () => {
         });
 
         newSocket.on('room-user-list', (data) => {
-            console.log('👥 Received user list:', data.users);
+            log('👥 Received user list:', data.users);
             setOnlineUsers(data.users || []);
         });
 
         // ✅ Handle room name updates
         newSocket.on('room-name-updated', (data) => {
-            console.log('🏷️ Room name updated:', data);
+            log('🏷️ Room name updated:', data);
             setRoomInfo(prev => ({
                 ...prev,
                 name: data.newName
@@ -594,7 +591,7 @@ const ChatRoom = () => {
 
         // ✅ Handle errors
         newSocket.on('error', (error) => {
-            console.error('❌ Room error:', error);
+            error('❌ Room error:', error);
             resolveLoading(); // ✅ Stop loading on error
 
             if (error.code === 'ROOM_NOT_FOUND') {
@@ -618,7 +615,7 @@ const ChatRoom = () => {
 
         // ✅ Handle user joined - Add deduplication
         newSocket.on('user-joined', (data) => {
-            console.log('👤 User joined:', data);
+            log('👤 User joined:', data);
             setMessages(prev => {
                 // ✅ Check if this exact system message already exists
                 const existingMessage = prev.find(msg =>
@@ -628,7 +625,7 @@ const ChatRoom = () => {
                 );
 
                 if (existingMessage) {
-                    console.log('🔄 Duplicate user-joined message ignored');
+                    log('🔄 Duplicate user-joined message ignored');
                     return prev;
                 }
 
@@ -653,7 +650,7 @@ const ChatRoom = () => {
 
         // Handle typing indicators
         newSocket.on('user-typing', (data) => {
-            console.log('✍️ User typing:', data);
+            log('✍️ User typing:', data);
             setTypingUsers(prev => {
                 const exists = prev.find(user => user.userId === data.userId);
                 if (exists) return prev;
@@ -662,25 +659,25 @@ const ChatRoom = () => {
         });
 
         newSocket.on('user-stopped-typing', (data) => {
-            console.log('✋ User stopped typing:', data);
+            log('✋ User stopped typing:', data);
             setTypingUsers(prev => prev.filter(user => user.userId !== data.userId));
         });
 
 
         newSocket.on('ai-start-typing', (data) => {
-            console.log('🤖 AI started typing');
+            log('🤖 AI started typing');
             setAiTyping(true);
         });
 
         newSocket.on('ai-stop-typing', (data) => {
-            console.log('🤖 AI stopped typing');
+            log('🤖 AI stopped typing');
             setAiTyping(false);
         });
 
 
         // ✅ Handle messages from other users (simple - just add them)
         newSocket.on('message', (data) => {
-            console.log('📨 Received message from other user:', data);
+            log('📨 Received message from other user:', data);
 
             if (data.userId === user.id) {
                 return;
@@ -690,7 +687,7 @@ const ChatRoom = () => {
                 // Prevent duplicates
                 const exists = prev.some(msg => msg.id === data.id);
                 if (exists) {
-                    console.log('🔄 Duplicate broadcast message ignored:', data.id);
+                    log('🔄 Duplicate broadcast message ignored:', data.id);
                     return prev;
                 }
                 // Add the new message from another user
@@ -703,7 +700,7 @@ const ChatRoom = () => {
 
         // ✅ Handle confirmation that our message was saved to database
         newSocket.on('message-confirmed', (data) => {
-            console.log('✅ Message confirmed for everyone:', data);
+            log('✅ Message confirmed for everyone:', data);
             setMessages(prev => prev.map(msg =>
                 msg.id === data.optimisticId
                     ? {
@@ -719,7 +716,7 @@ const ChatRoom = () => {
 
         // ✅ Handle message errors - remove optimistic message on failure
         newSocket.on('message-error', (data) => {
-            console.error('❌ Message failed:', data);
+            error('❌ Message failed:', data);
 
             // Remove the failed optimistic message
             setMessages(prev => prev.filter(msg => msg.id !== data.optimisticId));
@@ -733,7 +730,7 @@ const ChatRoom = () => {
 
         // ✅ Handle AI streaming
         newSocket.on('ai-stream', (data) => {
-            console.log('🤖 AI Stream received:', data);
+            log('🤖 AI Stream received:', data);
 
             // Stop typing indicator when AI response starts
             setAiTyping(false);
@@ -754,7 +751,7 @@ const ChatRoom = () => {
                     }];
                 });
                 setStreamingMessage(null);
-                console.log('🤖 AI Response completed');
+                log('🤖 AI Response completed');
             } else {
                 setStreamingMessage({
                     id: data.id,
@@ -765,7 +762,7 @@ const ChatRoom = () => {
 
         // ✅ Handle AI errors
         newSocket.on('ai-error', (data) => {
-            console.error('🤖 AI Error:', data);
+            error('🤖 AI Error:', data);
             setAiTyping(false); // Stop typing on error
             setMessages(prev => [...prev, {
                 id: `ai-error-${Date.now()}`,
@@ -781,14 +778,14 @@ const ChatRoom = () => {
         // ✅ Add timeout to stop loading if no response
         const loadingTimeout = setTimeout(() => {
             if (roomId && !loadingResolved) {
-                console.log('⏰ Loading timeout - room appears to be empty or slow to respond');
+                log('⏰ Loading timeout - room appears to be empty or slow to respond');
                 resolveLoading();
             }
         }, 3000); // ✅ Increased to 3 seconds to handle slower networks
 
         // ✅ Cleanup function
         return () => {
-            console.log('🧹 Cleaning up socket connection');
+            log('🧹 Cleaning up socket connection');
             clearTimeout(loadingTimeout);
             loadingResolved = true; // Prevent any late resolves
             newSocket.off('room-user-count');
@@ -810,7 +807,7 @@ const ChatRoom = () => {
 
         // ✅ Separate effect for user count updates to avoid re-registering
         const handleUserCount = (data) => {
-            console.log('👥 User count updated:', data);
+            log('👥 User count updated:', data);
             setRoomInfo(prev => prev ? { ...prev, memberCount: data.count } : null);
         };
 
@@ -823,7 +820,7 @@ const ChatRoom = () => {
 
     // Add this useEffect for debugging (around line 1200)
     useEffect(() => {
-        console.log('🔍 State Debug:', {
+        log('🔍 State Debug:', {
             roomId,
             actualRoomId,
             isVirtualRoom,
@@ -837,7 +834,7 @@ const ChatRoom = () => {
     useEffect(() => {
         // ✅ Update room state when roomId changes
         if (roomId) {
-            console.log('🔄 Room ID changed to:', roomId);
+            log('🔄 Room ID changed to:', roomId);
             setIsVirtualRoom(false);
             setActualRoomId(roomId);
             // ✅ Set loading state when roomId changes (for page refresh)
@@ -845,7 +842,7 @@ const ChatRoom = () => {
                 setIsRoomLoading(true);
             }
         } else {
-            console.log('🔄 Switched to virtual room');
+            log('🔄 Switched to virtual room');
             setIsVirtualRoom(true);
             setActualRoomId(null);
             setIsRoomLoading(false); // ✅ No loading for virtual room
@@ -856,7 +853,7 @@ const ChatRoom = () => {
     useEffect(() => {
         if (roomId && localStorage.getItem('intendedDestination') === `/chat/${roomId}`) {
             localStorage.removeItem('intendedDestination');
-            console.log('🧹 Cleared intendedDestination after landing in shared room:', roomId);
+            log('🧹 Cleared intendedDestination after landing in shared room:', roomId);
         }
     }, [roomId]);
 
@@ -952,7 +949,7 @@ const ChatRoom = () => {
     // ✅ Manual AI trigger
     const triggerAI = useCallback(() => {
         if (socket) {
-            console.log('🤖 Manual AI trigger...');
+            log('🤖 Manual AI trigger...');
             socket.emit('ai-stream', { room: roomId });
         }
     }, [socket, roomId]);
@@ -980,7 +977,7 @@ const ChatRoom = () => {
                 enabled: newMode,
                 room: roomIdToUse // ✅ Include the room ID
             });
-            console.log(`🤖 AI Mode ${newMode ? 'ENABLED' : 'DISABLED'} - Server notified for room ${roomIdToUse}`);
+            log(`🤖 AI Mode ${newMode ? 'ENABLED' : 'DISABLED'} - Server notified for room ${roomIdToUse}`);
         }
 
 
@@ -993,7 +990,7 @@ const ChatRoom = () => {
         localStorage.removeItem('lastRoute');
         localStorage.removeItem('redirectAfterLogin');
 
-        console.log('🚪 Clearing localStorage before logout');
+        log('🚪 Clearing localStorage before logout');
 
         logout();
         navigate('/login');
@@ -1009,15 +1006,15 @@ const ChatRoom = () => {
 
     // ✅ Temporary debugging - add this and check console
     useEffect(() => {
-        console.log('🔄 RENDER TRIGGER - Messages changed:', messages.length);
+        log('🔄 RENDER TRIGGER - Messages changed:', messages.length);
     }, [messages.length]);
 
     useEffect(() => {
-        console.log('🔄 RENDER TRIGGER - Socket changed:', !!socket);
+        log('🔄 RENDER TRIGGER - Socket changed:', !!socket);
     }, [socket]);
 
     useEffect(() => {
-        console.log('🔄 RENDER TRIGGER - RoomId changed:', roomId);
+        log('🔄 RENDER TRIGGER - RoomId changed:', roomId);
     }, [roomId]);
 
     // In ChatRoom.jsx, add this component definition before the return statement

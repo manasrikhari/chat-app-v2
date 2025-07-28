@@ -26,14 +26,11 @@ export default function AuthSuccess() {
                 // Check for intended destination
                 const intended = localStorage.getItem('intendedDestination');
 
-                console.log('🔗 AuthSuccess redirect check:', { intended });
 
                 if (intended?.startsWith('/chat/')) {
-                    console.log('📍 Redirecting to intended destination:', intended);
                     localStorage.removeItem('intendedDestination');
                     navigate(intended, { replace: true });
                 } else {
-                    console.log('🏠 Redirecting to default chat');
                     navigate('/chat', { replace: true });
                 }
             })

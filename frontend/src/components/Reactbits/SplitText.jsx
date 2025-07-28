@@ -41,7 +41,7 @@ const SplitText = ({
                 });
                 splitterRef.current = splitter;
             } catch (e) {
-                console.error("GSAP SplitText error:", e);
+                error("GSAP SplitText error:", e);
                 return;
             }
 
