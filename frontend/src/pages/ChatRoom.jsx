@@ -1131,7 +1131,7 @@ const ChatRoom = () => {
 
         <div
             ref={appContainerRef}
-            className={`flex h-dvh overflow-y-hidden transition-colors duration-300 font-geist ${isDarkMode
+            className={`flex h-dvh transition-colors duration-300 font-geist ${isDarkMode
                 ? 'dark bg-[#0a0a0a]/80 '
                 : 'bg-gray-50'
                 }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
@@ -1434,7 +1434,7 @@ const ChatRoom = () => {
                 {/* ✅ Input area with consistent spacing */}
                 {/* Enhanced Input Section with Integrated Reply */}
                 {!isRoomLoading && !errorMessage && (
-                    <div className="px-4 pb-1 md:pb-3 pt-2">
+                    <div className="md:px-4 sticky bottom-1.5 md:block md:pb-3 md:pt-2">
                         <div className="max-w-4xl mx-auto">
                             <div className="relative bg-transparent rounded-3xl border border-gray-200 dark:border-gray-700 shadow-sm hover:shadow-md transition-shadow duration-200">
 
