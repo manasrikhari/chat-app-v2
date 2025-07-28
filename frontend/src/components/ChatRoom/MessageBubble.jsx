@@ -71,11 +71,14 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
 
                 <motion.div
                     className="z-10 w-full gap-2 flex justify-start"
-                    style={{ x }}
-                    drag="x"
-                    dragConstraints={{ left: 0, right: 0 }}
-                    onDragEnd={handleDragEnd}
-                    onContextMenu={handleContextMenu}
+                    // drag="x"
+                    // dragConstraints={{ left: 0, right: 0 }}
+                    // onDragEnd={handleDragEnd}
+                    // style={{ x }}
+                    style={{
+                        x,
+                        justifyContent: isCurrentUser ? 'flex-end' : 'flex-start',
+                    }}
                 >
 
                     {/* Show avatar and name only for AI and other users */}
@@ -116,7 +119,10 @@ const MessageBubble = memo(({ msg, user, isDarkMode, markdownComponents, formatT
                                     ? 'bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200'
                                     : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200'
                             }
-          `}
+          `} style={{ x }}
+                        drag="x"
+                        dragConstraints={{ left: 0, right: 0 }}
+                        onDragEnd={handleDragEnd}
                     >
                         {/* Sender name inside bubble only for AI and other users */}
                         {(!isCurrentUser && !isSystem) && (
