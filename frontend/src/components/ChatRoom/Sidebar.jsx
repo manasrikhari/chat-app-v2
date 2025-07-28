@@ -56,7 +56,7 @@ const Sidebar = memo(({ rooms, currentRoomId, onRoomSelect, user, onLogout, onHo
                                 {/* <span>collab</span> */}
                             </button>
                             <button
-                                onClick={onNewChat && onCloseMobile}
+                                onClick={onNewChat}
                                 className={`flex items-center py-[6.75px] rounded-lg transition-colors font-medium text-md ${isDarkMode
                                     ? ' text-white '
                                     : ' text-gray-600 '
