@@ -47,6 +47,7 @@ if (typeof document !== 'undefined') {
 const ChatRoom = () => {
     const messagesEndRef = useRef(null);
     const textareaRef = useRef(null);
+    const appContainerRef = useRef(null);
     const { roomId } = useParams();
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -95,6 +96,37 @@ const ChatRoom = () => {
 
     const SOCKET_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:3000';
 
+
+    useEffect(() => {
+        const appContainer = appContainerRef.current;
+        if (!appContainer) return;
+
+        if (window.visualViewport) {
+            const handleVisualViewportResize = () => {
+                // Set the container's height to the exact visible height
+                appContainer.style.height = `${window.visualViewport.height}px`;
+
+                // Optional but highly recommended for UX: scroll the focused input into view
+                const activeElement = document.activeElement;
+                if (activeElement && (activeElement === textareaRef.current)) { // Check if the textarea is the active element
+                    activeElement.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }
+            };
+
+            // Add the event listener
+            window.visualViewport.addEventListener('resize', handleVisualViewportResize);
+
+            // Call it once on mount to set the initial correct height
+            handleVisualViewportResize();
+
+            // Cleanup function to remove the event listener when the component unmounts
+            return () => {
+                if (window.visualViewport) {
+                    window.visualViewport.removeEventListener('resize', handleVisualViewportResize);
+                }
+            };
+        }
+    }, []);
 
     useEffect(() => {
         const textarea = textareaRef.current;
@@ -1127,7 +1159,9 @@ const ChatRoom = () => {
 
             {/* ✅ Main Chat Area with proper overflow */}
 
-            <div className={`flex flex-col flex-1 min-w-0 h-full overflow-hidden ${mobileSidebarOpen ? "opacity-10" : ""}`}>
+            <div 
+                ref={appContainerRef}
+                className={`flex flex-col flex-1 min-w-0 h-full overflow-hidden ${mobileSidebarOpen ? "opacity-10" : ""}`}>
 
                 {/* ✅ Header with consistent padding */}
                 {!isRoomLoading && !errorMessage && (
