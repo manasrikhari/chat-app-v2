@@ -1137,8 +1137,8 @@ const ChatRoom = () => {
 
 
         <div
-            ref={appContainerRef}
-            className={`flex h-dvh overflow-y- transition-colors duration-300 font-geist ${isDarkMode
+            // ref={appContainerRef}
+            className={`flex h-dvh transition-colors duration-300 font-geist ${isDarkMode
                 ? 'dark bg-[#0a0a0a]/80 '
                 : 'bg-gray-50'
                 }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>
