@@ -13,11 +13,13 @@ class ContextManager {
       year: "numeric",
       month: "long",
       day: "numeric",
+      timeZone: "Asia/Kolkata",
     });
     const currentTime = now.toLocaleTimeString("en-US", {
       hour: "2-digit",
       minute: "2-digit",
       timeZoneName: "short",
+      timeZone: "Asia/Kolkata",
     });
 
     const season = this.getCurrentSeason();
