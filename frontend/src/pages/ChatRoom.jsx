@@ -301,7 +301,6 @@ const ChatRoom = () => {
         setReplyTo(null);
         setIsRoomLoading(false);
         setAiMode(false);
-        navigate('/chat');
     }, [navigate]);
 
     // ✅ Modified share handler
@@ -820,7 +819,9 @@ const ChatRoom = () => {
     // ✅ Clear intendedDestination when inside a real chat room
     useEffect(() => {
         if (roomId && localStorage.getItem('intendedDestination') === `/chat/${roomId}`) {
-            localStorage.removeItem('intendedDestination');
+            setTimeout(() => {
+                localStorage.removeItem('intendedDestination');
+            }, 2000);
         }
     }, [roomId]);
 
