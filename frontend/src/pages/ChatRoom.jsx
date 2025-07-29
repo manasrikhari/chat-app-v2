@@ -948,21 +948,39 @@ const ChatRoom = () => {
 
     const ModelSelector = memo(() => {
         const currentModelInfo = getCurrentModelInfo();
+        const closeTimeout = useRef(null);
+
+        // Open immediately on mouse enter
+        const handleMouseEnter = () => {
+            if (closeTimeout.current) clearTimeout(closeTimeout.current);
+            setModelSelectorOpen(true);
+        };
+
+        // Delay close on mouse leave
+        const handleMouseLeave = () => {
+            closeTimeout.current = setTimeout(() => {
+                setModelSelectorOpen(false);
+            }, 200); // 200ms delay, adjust as needed
+        };
+
+        useEffect(() => {
+            return () => {
+                if (closeTimeout.current) clearTimeout(closeTimeout.current);
+            };
+        }, []);
 
         return (
-            <div className="relative"> {/* Added class for outside click detection */}
-                {/* Model Toggle Button */}
+            <div className="relative">
                 <button
-                    onMouseEnter={() => setModelSelectorOpen(true)}
-                    onMouseLeave={() => setModelSelectorOpen(false)}
-                    // onClick={() => setModelSelectorOpen(!modelSelectorOpen)}
+                    onMouseEnter={handleMouseEnter}
+                    onMouseLeave={handleMouseLeave}
                     className={`
-          p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2
-          ${isDarkMode
+                    p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2
+                    ${isDarkMode
                             ? 'hover:bg-gray-600 text-gray-200'
                             : 'hover:bg-gray-200 text-gray-700'
                         }
-        `}
+                `}
                     title={`Current model: ${currentModelInfo.name}`}
                 >
                     {currentModelInfo.type === 'conversational' ? (
@@ -972,37 +990,34 @@ const ChatRoom = () => {
                     )}
                 </button>
 
-                {/* Model Dropdown Menu */}
                 <AnimatePresence>
                     {modelSelectorOpen && (
                         <motion.div
-                            // onMouseEnter={() => setModelSelectorOpen(true)}
-                            // onMouseLeave={() => setModelSelectorOpen(false)}
+                            onMouseEnter={handleMouseEnter}
+                            onMouseLeave={handleMouseLeave}
                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
                             transition={{ duration: 0.15, ease: "easeInOut" }}
                             className={`absolute bottom-full left-0 mb-2 w-80 shadow-2xl border z-50
-              ${isDarkMode
+                            ${isDarkMode
                                     ? 'bg-gray-800 border-gray-600'
                                     : 'bg-white border-gray-200'
                                 }
-            `}
+                        `}
                         >
-
-
                             <div className="p-1">
                                 {availableModels.map((model) => (
                                     <button
                                         key={model.key}
                                         onClick={() => handleModelChange(model.key)}
                                         className={`
-                    lowercase w-full text-left p-2 transition-colors duration-200 mb-1 last:mb-0
-                    ${currentModel === model.key
+                                        lowercase w-full text-left p-2 transition-colors duration-200 mb-1 last:mb-0
+                                        ${currentModel === model.key
                                                 ? ` ${currentModel === "llama-4-scout" ? "bg-green-100 dark:bg-green-900/40 border border-green-200 dark:border-green-700" : "bg-blue-100 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-700"} text-white font-semibold`
                                                 : 'hover:bg-gray-100 dark:hover:bg-gray-700'
                                             }
-                  `}
+                                    `}
                                     >
                                         <div className="flex items-start gap-3">
                                             <div className="flex-shrink-0 mt-1">
