@@ -38,7 +38,7 @@ const ToggleSwitch = memo(({ isOn, onToggle, disabled = false, label, size = 'md
                 <motion.span
                     layout
                     transition={{ type: "spring", stiffness: 500, damping: 30 }}
-                    className={`inline-block ${currentSize.circle} transform bg-white rounded-full shadow-lg ring-0 transition-transform duration-200 ${isOn ? currentSize.translate : 'translate-x-0.5'
+                    className={`inline-block ${currentSize.circle} bg-white rounded-full shadow-lg ring-0  ${isOn ? currentSize.translate : 'translate-x-0.5'
                         }`}
                 />
             </motion.button>
