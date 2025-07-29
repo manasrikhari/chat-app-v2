@@ -180,12 +180,10 @@ const ChatRoom = () => {
 
                 return newRoomId;
             } else {
-                error('❌ Failed to create room:', data.message);
                 setToast({ message: 'Failed to create room', isVisible: true });
                 return null;
             }
         } catch (error) {
-            error('❌ Error creating room:', error);
             setToast({ message: 'Network error creating room', isVisible: true });
             return null;
         } finally {
@@ -207,7 +205,6 @@ const ChatRoom = () => {
                 setSidebarCollapsed(false);
             }
         } catch (error) {
-            error('Error fetching rooms:', error);
         } finally {
             setSidebarRoomsLoading(false);
         }
@@ -519,7 +516,6 @@ const ChatRoom = () => {
         });
 
         newSocket.on('connect_error', (error) => {
-            error('❌ Socket connection error:', error);
             setConnectionStatus('Connection Failed');
             resolveLoading(); // ✅ Stop loading on error
 
@@ -589,7 +585,6 @@ const ChatRoom = () => {
 
         // ✅ Handle errors
         newSocket.on('error', (error) => {
-            error('❌ Room error:', error);
             resolveLoading(); // ✅ Stop loading on error
 
             if (error.code === 'ROOM_NOT_FOUND') {
@@ -704,7 +699,6 @@ const ChatRoom = () => {
 
         // ✅ Handle message errors - remove optimistic message on failure
         newSocket.on('message-error', (data) => {
-            error('❌ Message failed:', data);
 
             // Remove the failed optimistic message
             setMessages(prev => prev.filter(msg => msg.id !== data.optimisticId));
@@ -747,7 +741,6 @@ const ChatRoom = () => {
 
         // ✅ Handle AI errors
         newSocket.on('ai-error', (data) => {
-            error('🤖 AI Error:', data);
             setAiTyping(false); // Stop typing on error
             setMessages(prev => [...prev, {
                 id: `ai-error-${Date.now()}`,
