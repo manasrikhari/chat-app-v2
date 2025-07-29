@@ -1250,7 +1250,7 @@ const ChatRoom = () => {
 
                 ) : roomError ? (
                     <AnimatePresence>
-                        <ChatNotFound />
+                        <ChatNotFound handleNewChat={handleNewChat} />
                     </AnimatePresence>
                 ) : showWelcomeScreen ? (
                     <WelcomeScreen
