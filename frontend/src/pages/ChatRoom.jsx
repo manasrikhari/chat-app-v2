@@ -1415,7 +1415,7 @@ const ChatRoom = () => {
                                             }}
                                             placeholder={"Type a message..."}
                                             rows={1}
-                                            className={` ${!socket || isRoomLoading ? "cursor-not-allowed" : ""} w-full bg-transparent pl-4 pt-3  pr-4 resize-none border-none outline-none text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-48 overflow-y-auto scrollbar-thin`}
+                                            className={` w-full bg-transparent pl-4 pt-3  pr-4 resize-none border-none outline-none text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400 text-base leading-relaxed max-h-48 overflow-y-auto scrollbar-thin`}
                                             style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}
                                             disabled={!socket || connectionStatus !== 'Connected'}
                                         />
