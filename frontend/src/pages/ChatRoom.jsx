@@ -298,6 +298,7 @@ const ChatRoom = () => {
         setReplyTo(null);
         setIsRoomLoading(false);
         setAiMode(false);
+        setRoomError(null);
     }, [navigate]);
 
     // ✅ Modified share handler

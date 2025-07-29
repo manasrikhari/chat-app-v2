@@ -12,7 +12,7 @@ const getGreeting = () => {
     return "What's on your mind";
 };
 
-const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) => {
+const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) => {
         const [showFeatures, setShowFeatures] = useState(false);
     
     return (
@@ -123,6 +123,6 @@ const WelcomeScreen = ({ user, isDarkMode, onToggleAI, aiMode, onShareChat }) =>
                     <FeatureModal isOpen={showFeatures} onClose={() => setShowFeatures(false)} />
         </motion.div>
     );
-};
+});
 
 export default WelcomeScreen;
