@@ -830,7 +830,7 @@ const ChatRoom = () => {
     }, [messages]);
 
     // ✅ Update the welcome screen to show virtual room status
-    const showWelcomeScreen = !hasRealMessages && !streamingMessage && !roomError;
+    const showWelcomeScreen = !hasRealMessages && !streamingMessage && !roomError && !errorMessage;
 
     const sendMessage = useCallback(async (e) => {
         e.preventDefault();
@@ -1094,7 +1094,7 @@ const ChatRoom = () => {
 
         <div
             ref={appContainerRef}
-            className={`flex h-full transition-colors duration-300 font-geist ${isDarkMode
+            className={`flex h-dvh transition-colors duration-300 font-geist ${isDarkMode
                 ? 'dark bg-[#0a0a0a]/80'
                 : 'bg-gray-50'
                 }`} style={{ fontFamily: 'Geist, -apple-system, BlinkMacSystemFont, sans-serif' }}>

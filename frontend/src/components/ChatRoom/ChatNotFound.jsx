@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, MessageCircleDashed, MessageCircleOff } from 'lucide-react';
+import { ArrowRight, MessageCircleOff } from 'lucide-react';
 
 const ChatNotFound = () => {
     return (
