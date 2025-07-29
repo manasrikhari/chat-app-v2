@@ -185,7 +185,6 @@ const Sidebar = memo(({ rooms, currentRoomId, onRoomSelect, user, onLogout, onHo
                         <div className="flex justify-between space-x-2 px-4 pr-6 py-[13.25px] border-gray-200 dark:border-gray-800 border-b">
 
                             <button
-                                data-tour-id="new-chat-button"
                                 onClick={onHome}
                                 className={` flex items-center  space-x-2  py-[6.75px] rounded-lg transition-colors font-medium text-md ${isDarkMode
                                     ? ' text-white '
@@ -209,7 +208,6 @@ const Sidebar = memo(({ rooms, currentRoomId, onRoomSelect, user, onLogout, onHo
 
                         {/* Rooms List with proper spacing */}
                         <div
-                            data-tour-id="recent-conversations"
                             className="flex-1 px-3 pb-3 overflow-y-auto scrollbar-thin">
                             <div
                                 className="my-3"

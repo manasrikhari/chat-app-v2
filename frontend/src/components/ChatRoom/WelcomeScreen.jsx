@@ -55,7 +55,6 @@ const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat 
                     <div className='flex gap-2 md:gap-6'>
                         {/* ✅ Share Card - Modified text for virtual room */}
                         <div
-                            data-tour-id="welcome-share-button"
                             className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${isDarkMode
                                 ? 'bg-gray-950 border-gray-800 hover:border-gray-700'
                                 : 'bg-white border-gray-200 hover:border-gray-300 shadow-sm hover:shadow-md'
@@ -79,7 +78,6 @@ const WelcomeScreen = memo(({ user, isDarkMode, onToggleAI, aiMode, onShareChat 
 
                         {/* AI Assistant Card - existing */}
                         <div
-                            data-tour-id="welcome-collab-button"
                             className={`p-4 md:p-8 select-none border transition-all duration-200 cursor-pointer ${aiMode
                                 ? isDarkMode
                                     ? 'bg-green-900/20 border-green-800 hover:border-green-700'

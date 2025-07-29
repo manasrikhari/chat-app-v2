@@ -953,7 +953,6 @@ const ChatRoom = () => {
             <div className="relative model-selector-container"> {/* Added class for outside click detection */}
                 {/* Model Toggle Button */}
                 <button
-                    data-tour-id="model-selector"
                     onMouseEnter={() => setModelSelectorOpen(true)}
                     onMouseLeave={() => setModelSelectorOpen(false)}
                     // onClick={() => setModelSelectorOpen(!modelSelectorOpen)}
@@ -977,12 +976,12 @@ const ChatRoom = () => {
                 <AnimatePresence>
                     {modelSelectorOpen && (
                         <motion.div
-                            onMouseEnter={() => setModelSelectorOpen(true)}
-                            onMouseLeave={() => setModelSelectorOpen(false)}
+                            // onMouseEnter={() => setModelSelectorOpen(true)}
+                            // onMouseLeave={() => setModelSelectorOpen(false)}
                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                            transition={{ duration: 0.15, ease: "easeOut" }}
+                            transition={{ duration: 0.15, ease: "easeInOut" }}
                             className={`absolute bottom-full left-0 mb-2 w-80 shadow-2xl border z-50
               ${isDarkMode
                                     ? 'bg-gray-800 border-gray-600'
@@ -1079,7 +1078,6 @@ const ChatRoom = () => {
             <div className={`fixed top-6 ${aiMode ? "right-2 sm:right-4" : "right-4"} md:top-6 md:right-4 z-50 flex items-center space-x-2`}>
                 {/* ✅ Theme toggle */}
                 <button
-                    data-tour-id="theme-toggle"
                     onClick={toggleTheme}
                     className={`p-1 sm:p-2 transition-colors ${isDarkMode
                         ? 'hover:bg-white hover:text-black text-gray-100'
@@ -1197,7 +1195,6 @@ const ChatRoom = () => {
                             <div className="flex flex-shrink-0 items-center space-x-3 select-none">
                                 {/* ✅ Share chat button */}
                                 <button
-                                    data-tour-id="share-button"
                                     onClick={handleShareChat}
                                     className="flex items-center space-x-2 bg-black hover:bg-gray-900 dark:bg-white dark:hover:bg-gray-200 text-white dark:text-black p-[9px] md:px-3 md:py-1.5 font-medium text-sm transition-colors"
                                 >
@@ -1266,7 +1263,7 @@ const ChatRoom = () => {
                             {streamingMessage && (
                                 <div className="flex gap-3 mb-4">
                                     <div
-                                       className="max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
+                                        className="max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
                                         <MessageCircleDashed size={16} />
                                     </div>
                                     <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
@@ -1403,7 +1400,6 @@ const ChatRoom = () => {
                                     {/* Textarea Wrapper for styling */}
                                     <div className="relative w-full rounded-xl transition-all duration-200 ">
                                         <textarea
-                                            data-tour-id="chat-input-area"
                                             ref={textareaRef}
                                             value={input}
                                             onChange={handleInputChange}

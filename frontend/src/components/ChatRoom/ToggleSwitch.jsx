@@ -23,9 +23,8 @@ const ToggleSwitch = memo(({ isOn, onToggle, disabled = false, label, size = 'md
     const currentSize = sizeClasses[size];
 
     return (
-        <div 
-            data-tour-id="collab-toggle"
-        className="flex items-center space-x-2">
+        <div
+            className="flex items-center space-x-2">
             <motion.button
                 whileTap={{ scale: 0.95 }}
                 onClick={onToggle}
@@ -35,7 +34,7 @@ const ToggleSwitch = memo(({ isOn, onToggle, disabled = false, label, size = 'md
                     : 'bg-gray-300 dark:bg-gray-600'
                     }`}
                 title={`${isOn ? 'off' : 'on'}`}
-            > 
+            >
                 <motion.span
                     layout
                     transition={{ type: "spring", stiffness: 500, damping: 30 }}
