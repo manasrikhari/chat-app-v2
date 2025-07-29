@@ -67,6 +67,7 @@ const ChatRoom = () => {
     const [loadingState, setLoadingState] = useState(roomId ? 'loading' : 'idle'); // ✅ Set initial state properly
 
     // ✅ State management
+    const [isMobile, setIsMobile] = useState(false);
     const [messages, setMessages] = useState([]);
     const [replyTo, setReplyTo] = useState(null);
     const [input, setInput] = useState('');
@@ -94,6 +95,13 @@ const ChatRoom = () => {
     // const toggleTheme = useCallback(() => {
     //     setIsDarkMode(prev => !prev);
     // }, []);
+
+    useEffect(() => {
+        const checkMobile = () => setIsMobile(window.innerWidth < 768);
+        checkMobile();
+        window.addEventListener("resize", checkMobile);
+        return () => window.removeEventListener("resize", checkMobile);
+    }, []);
 
     useEffect(() => {
         const appContainer = appContainerRef.current;
@@ -972,9 +980,14 @@ const ChatRoom = () => {
         return (
             <div className="relative">
                 <button
-                    onClick={() => setModelSelectorOpen(prev => !prev)}
-                    onMouseEnter={handleMouseEnter}
-                    onMouseLeave={handleMouseLeave}
+                    {...(isMobile ?
+                        { onClick: () => setModelSelectorOpen(prev => !prev) }
+                        :
+                        {
+                            onMouseEnter: handleMouseEnter,
+                            onMouseLeave: handleMouseLeave
+                        }
+                    )}
                     className={`
                     p-1.5 rounded-lg transition-colors duration-200 flex items-center gap-2
                     ${isDarkMode
@@ -994,8 +1007,10 @@ const ChatRoom = () => {
                 <AnimatePresence>
                     {modelSelectorOpen && (
                         <motion.div
-                            onMouseEnter={handleMouseEnter}
-                            onMouseLeave={handleMouseLeave}
+                            {...(isMobile ? {} : {
+                                onMouseEnter: handleMouseEnter,
+                                onMouseLeave: handleMouseLeave
+                            })}
                             initial={{ opacity: 0, y: 10, scale: 0.95 }}
                             animate={{ opacity: 1, y: 0, scale: 1 }}
                             exit={{ opacity: 0, y: 10, scale: 0.95 }}
