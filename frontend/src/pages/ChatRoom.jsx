@@ -950,7 +950,7 @@ const ChatRoom = () => {
         const currentModelInfo = getCurrentModelInfo();
 
         return (
-            <div className="relative model-selector-container"> {/* Added class for outside click detection */}
+            <div className="relative p-2"> {/* Added class for outside click detection */}
                 {/* Model Toggle Button */}
                 <button
                     onMouseEnter={() => setModelSelectorOpen(true)}
@@ -1038,19 +1038,6 @@ const ChatRoom = () => {
         );
     });
 
-    // Add this useEffect to close the dropdown when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event) => {
-            if (modelSelectorOpen && !event.target.closest('.model-selector-container')) {
-                setModelSelectorOpen(false);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-        };
-    }, [modelSelectorOpen]);
 
     useEffect(() => {
         textareaRef.current?.focus();
