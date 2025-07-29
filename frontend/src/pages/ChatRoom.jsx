@@ -1253,8 +1253,8 @@ const ChatRoom = () => {
                 {isRoomLoading ? (
                     // Show loading animation when switching rooms
                     <LoadingAnimation isDarkMode={isDarkMode}
-                        mainText={!isMobile ? "Loading conversation..." : {}}
-                        subText={!isMobile ?"Getting your messages ready": {}} />
+                        mainText={!isMobile ? "Loading conversation..." : ""}
+                        subText={!isMobile ?"Getting your messages ready": ""} />
 
                 ) : errorMessage ? (
                     <AnimatePresence>
