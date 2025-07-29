@@ -15,7 +15,7 @@ const Login = () => {
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
     const { login, isAuthenticated } = useAuth();
-    
+
     const { isDarkMode, toggleTheme } = useTheme();
     // const [isDarkMode, setIsDarkMode] = useState(false);
     // const toggleTheme = () => {
@@ -24,13 +24,15 @@ const Login = () => {
 
     useEffect(() => {
         if (!isAuthenticated) {
-            localStorage.setItem('intendedDestination', location.pathname);
+            if (location.pathname.startsWith('/chat/')) {
+                localStorage.setItem('intendedDestination', location.pathname);
+            }
         }
     }, [isAuthenticated]);
 
     useEffect(() => {
         if (isAuthenticated) {
-                navigate('/chat', { replace: true });
+            navigate('/chat', { replace: true });
         }
     }, [isAuthenticated]);
 
