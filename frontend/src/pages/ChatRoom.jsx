@@ -596,7 +596,7 @@ const ChatRoom = () => {
                 setConnectionStatus('Room Not Found');
                 // ✅ Set state instead of navigating away
                 setRoomError('ROOM_NOT_FOUND');
-                // setErrorMessage('Room not found. Redirecting to home...');
+                setErrorMessage('Room not found. Redirecting to home...');
                 // setTimeout(() => {
                 //     navigate('/chat', {
                 //         state: { error: 'Room not found. Please create a new room or check the room ID.' }
@@ -1255,7 +1255,7 @@ const ChatRoom = () => {
                         mainText={!isMobile ? "Loading conversation..." : ""}
                         subText={!isMobile ? "Getting your messages ready" : ""} />
 
-                ) : errorMessage ? (
+                ) : roomError ? (
                     <AnimatePresence>
                         <ChatNotFound />
                     </AnimatePresence>
