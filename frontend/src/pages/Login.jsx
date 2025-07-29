@@ -24,7 +24,7 @@ const Login = () => {
 
     useEffect(() => {
         if (!isAuthenticated) {
-            localStorage.setItem('intendedDestination');
+            localStorage.setItem('intendedDestination', location.pathname);
         }
     }, [isAuthenticated]);
 
