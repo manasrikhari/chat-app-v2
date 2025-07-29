@@ -8,13 +8,26 @@ import AuthSuccess from './pages/AuthSuccess'
 import { ThemeProvider } from './context/ThemeContext'
 import NotFoundPage from './pages/NotFoundPage'
 
+// ✅ Add Geist font
+const fontStyle = `
+  @import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap');
+`;
+
+// Inject font
+if (typeof document !== 'undefined') {
+  const fontElement = document.createElement('style');
+  fontElement.textContent = fontStyle;
+  document.head.appendChild(fontElement);
+}
+
+
 function App() {
   return (
     <ThemeProvider>
 
       <AuthProvider>
         <BrowserRouter>
-          <div className="bg-gray-50 dark:bg-gray-950 min-h-dvh">
+          <div className="font-geist bg-gray-50 dark:bg-gray-950">
             <Routes>
               {/* ✅ Landing page as root */}
               <Route path="/" element={<LandingPage />} />
