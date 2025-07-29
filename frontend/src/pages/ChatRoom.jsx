@@ -950,7 +950,7 @@ const ChatRoom = () => {
         const currentModelInfo = getCurrentModelInfo();
 
         return (
-            <div className="relative p-2"> {/* Added class for outside click detection */}
+            <div className="relative"> {/* Added class for outside click detection */}
                 {/* Model Toggle Button */}
                 <button
                     onMouseEnter={() => setModelSelectorOpen(true)}
