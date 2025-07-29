@@ -31,7 +31,7 @@ const ProtectedRoute = ({ children }) => {
             localStorage.setItem('intendedDestination', location.pathname);
         } else if (wasAuthenticatedRef.current) {
             // User was authenticated but now isn't (logout scenario)
-            // localStorage.removeItem('intendedDestination');
+            localStorage.removeItem('intendedDestination');
         }
 
         return <Navigate to="/login" replace />;

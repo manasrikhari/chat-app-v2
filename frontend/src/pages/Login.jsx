@@ -22,24 +22,17 @@ const Login = () => {
     //     setIsDarkMode(prev => !prev);
     // };
 
-    // useEffect(() => {
-    //     if (!isAuthenticated) {
-    //         localStorage.removeItem('intendedDestination');
-    //     }
-    // }, [isAuthenticated]);
+    useEffect(() => {
+        if (!isAuthenticated) {
+            localStorage.setItem('intendedDestination');
+        }
+    }, [isAuthenticated]);
 
-    // useEffect(() => {
-    //     if (isAuthenticated) {
-    //         const intended = localStorage.getItem('intendedDestination');
-            
-    //         if (intended?.startsWith('/chat/')) {
-    //             navigate(intended, { replace: true });
-    //             localStorage.removeItem('intendedDestination');
-    //         } else {
-    //             navigate('/chat', { replace: true });
-    //         }
-    //     }
-    // }, [isAuthenticated, navigate]);
+    useEffect(() => {
+        if (isAuthenticated) {
+                navigate('/chat', { replace: true });
+        }
+    }, [isAuthenticated]);
 
     return (
         <div className={`lowercase min-h-dvh flex items-center justify-center transition-colors duration-300 ${isDarkMode ? 'bg-gray-950/50' : 'bg-gray-50'

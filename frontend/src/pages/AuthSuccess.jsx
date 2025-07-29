@@ -22,14 +22,11 @@ export default function AuthSuccess() {
             })
             .then(({ user }) => {
                 login(user);
-
                 // Check for intended destination
                 const intended = localStorage.getItem('intendedDestination');
-
-
                 if (intended?.startsWith('/chat/')) {
-                    localStorage.removeItem('intendedDestination');
                     navigate(intended, { replace: true });
+                    localStorage.removeItem('intendedDestination');
                 } else {
                     navigate('/chat', { replace: true });
                 }

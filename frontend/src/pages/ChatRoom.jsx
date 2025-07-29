@@ -952,10 +952,8 @@ const ChatRoom = () => {
     // Update the handleLogout function around line 1400
     const handleLogout = useCallback(() => {
         // ✅ Clear any navigation-related localStorage entries before logout
-        localStorage.removeItem('lastRoute');
-        localStorage.removeItem('redirectAfterLogin');
         logout();
-        navigate('/login');
+        navigate('/');
     }, [logout, navigate]);
 
     // ✅ Sort messages by timestamp
