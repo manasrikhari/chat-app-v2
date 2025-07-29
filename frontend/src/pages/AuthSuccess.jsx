@@ -24,7 +24,7 @@ export default function AuthSuccess() {
                 login(user);
                 // Check for intended destination
                 const intended = localStorage.getItem('intendedDestination');
-                if (intended?.startsWith('/chat/')) {
+                if (intended.startsWith('/chat/')) {
                     navigate(intended, { replace: true });
                     localStorage.removeItem('intendedDestination');
                 } else {

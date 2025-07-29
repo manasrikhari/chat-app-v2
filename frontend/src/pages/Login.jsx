@@ -23,14 +23,6 @@ const Login = () => {
     // };
 
     useEffect(() => {
-        if (!isAuthenticated) {
-            if (location.pathname.startsWith('/chat/')) {
-                localStorage.setItem('intendedDestination', location.pathname);
-            }
-        }
-    }, [isAuthenticated]);
-
-    useEffect(() => {
         if (isAuthenticated) {
             navigate('/chat', { replace: true });
         }
