@@ -972,6 +972,7 @@ const ChatRoom = () => {
         return (
             <div className="relative">
                 <button
+                    onClick={() => setModelSelectorOpen(prev => !prev)}
                     onMouseEnter={handleMouseEnter}
                     onMouseLeave={handleMouseLeave}
                     className={`
