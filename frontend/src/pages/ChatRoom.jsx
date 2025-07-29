@@ -415,6 +415,21 @@ const ChatRoom = () => {
         scrollToBottom();
     }, [messages.length, streamingMessage, replyTo, typingUsers, aiTyping]);
 
+    // Add this useEffect to close the dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (modelSelectorOpen && !event.target.closest('.model-selector-container')) {
+                setModelSelectorOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [modelSelectorOpen]);
+
+
     // Update the socket connection useEffect
     useEffect(() => {
         if (!user) {
@@ -978,7 +993,7 @@ const ChatRoom = () => {
         }, []);
 
         return (
-            <div className="relative">
+            <div className="relative model-selector-container">
                 <button
                     {...(isMobile ?
                         { onClick: () => setModelSelectorOpen(prev => !prev) }
