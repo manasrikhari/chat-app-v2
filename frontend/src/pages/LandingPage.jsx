@@ -241,7 +241,7 @@ const LandingPage = () => {
 
                     <section
                         ref={ctaSectionRef}
-                        className={`h-vh flex items-center justify-center group relative py-20 overflow-hidden ${isDarkMode ? 'bg-gray-900/10' : 'bg-gray-50'}`}
+                        className={`h-[100vh] flex items-center justify-center group relative py-20 overflow-hidden ${isDarkMode ? 'bg-gray-900/10' : 'bg-gray-50'}`}
                         onMouseMove={handleMouseMove}
                     >
                         {/* Lightweight Dot Grid Background */}
