@@ -4,7 +4,7 @@ import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../context/AuthContext';
-import { API_BASE_URL,  SOCKET_URL } from "../config/api"
+import { API_BASE_URL, SOCKET_URL } from "../config/api"
 import {
     Sun,
     Moon,
@@ -1265,9 +1265,11 @@ const ChatRoom = () => {
                             {/* Streaming message */}
                             {streamingMessage && (
                                 <div className="flex gap-3 mb-4">
-                                    <div className="max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
+                                    <motion.div
+                                        animate={{ rotate: 360 }}
+                                        transition={{ duration: 1, repeat: Infinity, ease: "linear" }} className="max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0 mt-1">
                                         <MessageCircleDashed size={16} />
-                                    </div>
+                                    </motion.div>
                                     <div className="bg-gradient-to-br from-purple-50 to-indigo-50 dark:from-purple-900/30 dark:to-indigo-900/30 border border-purple-200 dark:border-purple-700 text-gray-800 dark:text-gray-200 p-3 rounded-lg shadow-sm max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl min-w-0">
                                         <div className="text-xs font-semibold mb-1 text-purple-600 dark:text-purple-400">
                                             collab

@@ -446,7 +446,7 @@ Message: "${firstMessageContent.slice(0, 300)}"`; // Use first 300 chars to save
               `[Smart Name Check] Room '${room.name}' is eligible for renaming.`
             );
 
-            if (messageCount === 1) {
+            if (messageCount <= 3) {
               console.log(
                 `[Smart Name Check] Triggering on first user message.`
               );

@@ -215,6 +215,7 @@ const LandingPage = () => {
                                 >
                                     Brainstorming ideas? Solving problems? Need a fresh perspective? Don’t do it alone <br /> — team up with your friends on Collab.
                                     <br />
+                                    (app is under maintenance rn {":>"})
 
 
                                 </motion.p>
