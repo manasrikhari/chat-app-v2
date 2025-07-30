@@ -110,7 +110,7 @@ const ChatRoom = () => {
         if (window.visualViewport) {
             const handleVisualViewportResize = () => {
                 // Set the container's height to the exact visible height
-                appContainer.style.height = `100dvh`;
+                appContainer.style.height = `${isMobile ? `${window.visualViewport.height}px` : "100dvh"}`;
 
                 // Optional but highly recommended for UX: scroll the focused input into view
                 const activeElement = document.activeElement;
