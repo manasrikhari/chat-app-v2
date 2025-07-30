@@ -110,7 +110,7 @@ const ChatRoom = () => {
         if (window.visualViewport) {
             const handleVisualViewportResize = () => {
                 // Set the container's height to the exact visible height
-                // appContainer.style.height = `${window.visualViewport.height}px`;
+                appContainer.style.height = `${window.visualViewport.height}px`;
 
                 // Optional but highly recommended for UX: scroll the focused input into view
                 const activeElement = document.activeElement;
@@ -1422,7 +1422,7 @@ const ChatRoom = () => {
                                 )}
 
                                 {/* Input Field Container */}
-                                <div className="w-full fixed bottom-0 flex flex-col">
+                                <div className="w-full flex flex-col">
                                     {/* Textarea Wrapper for styling */}
                                     <div className="relative w-full rounded-xl transition-all duration-200 ">
                                         <textarea
