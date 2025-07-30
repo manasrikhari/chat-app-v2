@@ -110,7 +110,7 @@ const ChatRoom = () => {
         if (window.visualViewport) {
             const handleVisualViewportResize = () => {
                 // Set the container's height to the exact visible height
-                appContainer.style.height = `${window.visualViewport.height}px`;
+                // appContainer.style.height = `${window.visualViewport.height}px`;
 
                 // Optional but highly recommended for UX: scroll the focused input into view
                 const activeElement = document.activeElement;
@@ -629,7 +629,7 @@ const ChatRoom = () => {
                     isSystem: true
                 };
 
-                // ✅ Auto-hide system message after 5 seconds
+                // ✅ Auto-hide system message after 3 seconds
                 setTimeout(() => {
                     setMessages(currentMessages =>
                         currentMessages.filter(msg => msg.id !== systemMessage.id)
