@@ -1422,7 +1422,7 @@ const ChatRoom = () => {
                                 )}
 
                                 {/* Input Field Container */}
-                                <div className="w-full flex flex-col">
+                                <div className="w-full fixed bottom-0 flex flex-col">
                                     {/* Textarea Wrapper for styling */}
                                     <div className="relative w-full rounded-xl transition-all duration-200 ">
                                         <textarea
