@@ -38,6 +38,7 @@ const userModelPreferences = new Map();
 
 const allowedOrigins = [
   "http://localhost:5173", // Your local React frontend
+  "http://localhost:3000", // Your local backend
   "https://rikhari.tech",
   "https://www.rikhari.tech",
   "https://collab-psi-five.vercel.app", // Your Vercel production URL will go here
@@ -67,6 +68,16 @@ app.use(cookieParser());
 const passport = require("./config/passport");
 const session = require("express-session");
 
+app.use((req, res, next) => {
+  if (
+    process.env.NODE_ENV === "production" &&
+    req.headers["x-forwarded-proto"] !== "https"
+  ) {
+    return res.redirect("https://" + req.headers.host + req.url);
+  }
+  next();
+});
+
 app.use(
   session({
     secret: process.env.SESSION_SECRET,
@@ -74,8 +85,8 @@ app.use(
     saveUninitialized: false,
     cookie: {
       domain: process.env.SESSION_COOKIE_DOMAIN,
-      secure: true, // ⚠️ Must be true in production with HTTPS
-      sameSite: "none", // ✅ this is crucial for cross-site cookie handling
+      secure: process.env.NODE_ENV === "production", // ⚠️ Must be true in production with HTTPS
+      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax", // ✅ Strict CORS only in production
       httpOnly: true,
       maxAge: 1000 * 60 * 60 * 24,
     },
@@ -89,15 +100,6 @@ app.use(passport.session());
 app.options("*", cors());
 
 app.enable("trust proxy"); // 🛡️ Tells Express it's behind Heroku's proxy
-
-app.use((req, res, next) => {
-  if (req.secure || req.headers["x-forwarded-proto"] === "https") {
-    return next();
-  }
-  // Force redirect to HTTPS
-  res.redirect("https://" + req.headers.host + req.url);
-});
-
 
 // Add a test route to verify CORS
 app.get("/api/test", (req, res) => {
@@ -1301,8 +1303,8 @@ async function startServer() {
     const PORT = process.env.PORT || 3000;
     server.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
-    // ✅ FIX: The log now reflects the correct URL for testing
-    console.log(`📊 Health check available`);
+      // ✅ FIX: The log now reflects the correct URL for testing
+      console.log(`📊 Health check available`);
     });
   } catch (error) {
     console.error("❌ Failed to start server:", error);

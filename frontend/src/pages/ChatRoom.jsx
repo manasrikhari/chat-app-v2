@@ -256,6 +256,7 @@ const ChatRoom = () => {
         setErrorMessage('');
         setRoomInfo(null);
         setReplyTo(null);
+        setMobileSidebarOpen(false);
 
         // ✅ Add minimum loading duration to prevent flash
         const startTime = Date.now();
@@ -299,6 +300,7 @@ const ChatRoom = () => {
         setIsRoomLoading(false);
         setAiMode(false);
         setRoomError(null);
+        setMobileSidebarOpen(false);
     }, [navigate]);
 
     // ✅ Modified share handler
