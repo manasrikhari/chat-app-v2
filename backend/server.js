@@ -40,6 +40,9 @@ const allowedOrigins = [
   "http://localhost:5173", // Your local React frontend
   "https://rikhari.tech",
   "https://www.rikhari.tech",
+  "https://www.rikhari.dev",
+  "https://rikhari.dev",
+  "https://auth.rikhari.dev",
   "https://collab-psi-five.vercel.app", // Your Vercel production URL will go here
 ].filter(Boolean); // This removes any empty/undefined values
 
