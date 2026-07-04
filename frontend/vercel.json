@@ -6,27 +6,27 @@
     "rewrites": [
         {
             "source": "/api/:path*",
-            "destination": "https://auth.rikhari.tech/api/:path*"
+            "destination": "https://auth.rikhari.dev/api/:path*"
         },
         {
             "source": "/auth/verify",
-            "destination": "https://auth.rikhari.tech/auth/verify"
+            "destination": "https://auth.rikhari.dev/auth/verify"
         },
         {
             "source": "/auth/logout",
-            "destination": "https://auth.rikhari.tech/auth/logout"
+            "destination": "https://auth.rikhari.dev/auth/logout"
         },
         {
             "source": "/auth/google",
-            "destination": "https://auth.rikhari.tech/auth/google"
+            "destination": "https://auth.rikhari.dev/auth/google"
         },
         {
             "source": "/auth/google/callback",
-            "destination": "https://auth.rikhari.tech/auth/google/callback"
+            "destination": "https://auth.rikhari.dev/auth/google/callback"
         },
         {
             "source": "/auth/error",
-            "destination": "https://auth.rikhari.tech/auth/error"
+            "destination": "https://auth.rikhari.dev/auth/error"
         },
         {
             "source": "/(.*)",
